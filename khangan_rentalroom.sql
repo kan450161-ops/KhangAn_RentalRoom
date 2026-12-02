@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Máy chủ: 127.0.0.1
--- Thời gian đã tạo: Th12 02, 2026 lúc 04:31 PM
+-- Thời gian đã tạo: Th12 02, 2026 lúc 04:58 PM
 -- Phiên bản máy phục vụ: 10.4.32-MariaDB
 -- Phiên bản PHP: 8.2.12
 
@@ -34,6 +34,14 @@ CREATE TABLE `admin_settings` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Đang đổ dữ liệu cho bảng `admin_settings`
+--
+
+INSERT INTO `admin_settings` (`id`, `key`, `value`, `created_at`, `updated_at`) VALUES
+(1, 'site_info', '{\"site_name\":\"Khang An Rental Room\",\"support_email\":\"khangan@gmail.com\",\"hotline\":\"0123456789\"}', '2026-12-02 03:00:00', '2026-12-02 03:00:00'),
+(2, 'deposit_policy', '{\"default_deposit_percent\":30,\"refund_days\":7,\"auto_approve_rooms\":false}', '2026-12-02 03:00:00', '2026-12-02 03:00:00');
 
 -- --------------------------------------------------------
 
@@ -107,6 +115,14 @@ CREATE TABLE `deposits` (
   `admin_note` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Đang đổ dữ liệu cho bảng `deposits`
+--
+
+INSERT INTO `deposits` (`id`, `rental_request_id`, `amount`, `payment_method`, `transaction_code`, `status`, `deposited_at`, `confirmed_at`, `created_at`, `admin_note`) VALUES
+(1, 1, 270000.00, 'bank_transfer', 'TXN20261202001', 'confirmed', '2026-12-02 04:00:00', '2026-12-02 04:05:00', '2026-12-02 04:00:00', 'Da nhan du tien coc giu cho.'),
+(2, 2, 150000.00, 'momo', 'MOMO20261202002', 'pending', '2026-12-02 04:10:00', NULL, '2026-12-02 04:10:00', 'Cho doi soat giao dich.');
+
 -- --------------------------------------------------------
 
 --
@@ -135,6 +151,13 @@ CREATE TABLE `favorites` (
   `room_id` bigint(20) UNSIGNED NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Đang đổ dữ liệu cho bảng `favorites`
+--
+
+INSERT INTO `favorites` (`id`, `user_id`, `room_id`, `created_at`) VALUES
+(1, 1, 1, '2026-12-02 03:10:00');
 
 -- --------------------------------------------------------
 
@@ -224,6 +247,14 @@ CREATE TABLE `notifications` (
   `recipient_count` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Đang đổ dữ liệu cho bảng `notifications`
+--
+
+INSERT INTO `notifications` (`id`, `user_id`, `title`, `message`, `type`, `is_read`, `created_at`, `audience`, `status`, `recipient_count`) VALUES
+(1, 1, 'Xac nhan dat coc thanh cong', 'Khoan dat coc cho phong P101 da duoc xac nhan.', 'deposit', 0, '2026-12-02 04:30:00', 'tenants', 'sent', 1),
+(2, NULL, 'Thong bao bao tri he thong', 'He thong se bao tri dinh ky tu 00:00 den 01:00 ngay mai.', 'system', 0, '2026-12-02 04:35:00', 'all', 'sent', 3);
+
 -- --------------------------------------------------------
 
 --
@@ -274,6 +305,14 @@ CREATE TABLE `rental_requests` (
   `admin_note` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Đang đổ dữ liệu cho bảng `rental_requests`
+--
+
+INSERT INTO `rental_requests` (`id`, `room_id`, `tenant_id`, `appointment_id`, `desired_move_in_date`, `message`, `status`, `created_at`, `updated_at`, `admin_note`) VALUES
+(1, 1, 1, 1, '2026-12-10', 'Em muon thue lau dai 12 thang.', 'accepted', '2026-12-02 03:35:00', '2026-12-02 03:40:00', 'Ho so hop le, da duyet yeu cau.'),
+(2, 1, 1, 2, '2026-12-15', 'Yeu cau thue du phong cho thang sau.', 'pending', '2026-12-02 03:45:00', '2026-12-02 03:45:00', NULL);
+
 -- --------------------------------------------------------
 
 --
@@ -291,6 +330,14 @@ CREATE TABLE `reviews` (
   `updated_at` timestamp NULL DEFAULT NULL,
   `status` enum('visible','hidden') NOT NULL DEFAULT 'visible'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Đang đổ dữ liệu cho bảng `reviews`
+--
+
+INSERT INTO `reviews` (`id`, `room_id`, `user_id`, `rental_request_id`, `rating`, `comment`, `created_at`, `updated_at`, `status`) VALUES
+(1, 1, 1, 1, 5, 'Phong sach se, chu nha nhiet tinh, Wi-Fi on dinh.', '2026-12-02 04:20:00', '2026-12-02 04:20:00', 'visible'),
+(2, 1, 1, NULL, 4, 'Vi tri thuan tien di lai, khu vuc yen tinh.', '2026-12-02 04:25:00', '2026-12-02 04:25:00', 'visible');
 
 -- --------------------------------------------------------
 
@@ -336,6 +383,13 @@ CREATE TABLE `room_amenities` (
   `amenity_id` bigint(20) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Đang đổ dữ liệu cho bảng `room_amenities`
+--
+
+INSERT INTO `room_amenities` (`id`, `room_id`, `amenity_id`) VALUES
+(1, 1, 1);
+
 -- --------------------------------------------------------
 
 --
@@ -349,6 +403,14 @@ CREATE TABLE `room_images` (
   `is_thumbnail` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Đang đổ dữ liệu cho bảng `room_images`
+--
+
+INSERT INTO `room_images` (`id`, `room_id`, `image_url`, `is_thumbnail`, `created_at`) VALUES
+(1, 1, 'https://example.com/uploads/rooms/p101-main.jpg', 1, '2026-12-02 03:05:00'),
+(2, 1, 'https://example.com/uploads/rooms/p101-interior.jpg', 0, '2026-12-02 03:05:00');
 
 -- --------------------------------------------------------
 
@@ -378,7 +440,7 @@ INSERT INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, 
 ('OZrPiDL8yDkiTK4dskCmL66cws1bUOqoQ8BWQtcB', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiN05PeWJJU0p4bmhCWG5WcUpCbWtnNlllaEZNbVlNMGd5dnRvaW5vViI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6NDA6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMC9hcGkvYWRtaW4vc2V0dGluZ3MiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1796223849),
 ('T4exS0RhpmeEcjy0sWao062yMcst55IqUWQPlOxD', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoiUFlVUnJvR3NkZ1BDd3V6UlQ5bmpjc2J0T3RJYnpXU2ZvTkNORlhuMyI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6NDA6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMC9hcGkvYWRtaW4vc2V0dGluZ3MiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1796223849),
 ('uMjMaRLXGs8c8J5RLwqrvrFzSVFGN1l4yarG1gWF', NULL, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.147.0 Chrome/150.0.7871.250 Electron/43.8.9 Safari/537.36', 'YTozOntzOjY6Il90b2tlbiI7czo0MDoidmlPcjdyVWVkaFppWU42TEt4T2tSYUd4RWRSaHNweldod0dxdFJWZSI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6MzQ6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMC9hcGkvYWRtaW4vbWUiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fX0=', 1796224755),
-('Za1Wydn5QTRwVPOF7A2goh2rxmeVnQE1cRztNL8E', 3, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0', 'YTo1OntzOjY6Il90b2tlbiI7czo0MDoiU1Q3QXRDSjB1cnplQmU1aHJRb3ZyS2syTGlBOE9wT0NENWhDS2ozSCI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6Mzc6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMC9hcGkvYWRtaW4vdXNlcnMiO3M6NToicm91dGUiO047fXM6NjoiX2ZsYXNoIjthOjI6e3M6Mzoib2xkIjthOjA6e31zOjM6Im5ldyI7YTowOnt9fXM6NTA6ImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjtpOjM7czoxNzoicGFzc3dvcmRfaGFzaF93ZWIiO3M6NjQ6IjFmYzBmMzZkY2I4YzZiY2JlNGY2YTk2YjcyY2YyNjY1Njg1ZTA3YmQ1ZGEwOTEwZjEwODg4MTUyODMwMzY2MTIiO30=', 1796225366);
+('Za1Wydn5QTRwVPOF7A2goh2rxmeVnQE1cRztNL8E', 3, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0', 'YTo1OntzOjY6Il90b2tlbiI7czo0MDoiU1Q3QXRDSjB1cnplQmU1aHJRb3ZyS2syTGlBOE9wT0NENWhDS2ozSCI7czo5OiJfcHJldmlvdXMiO2E6Mjp7czozOiJ1cmwiO3M6NDE6Imh0dHA6Ly8xMjcuMC4wLjE6ODAwMC9hcGkvYWRtaW4vZGFzaGJvYXJkIjtzOjU6InJvdXRlIjtOO31zOjY6Il9mbGFzaCI7YToyOntzOjM6Im9sZCI7YTowOnt9czozOiJuZXciO2E6MDp7fX1zOjUwOiJsb2dpbl93ZWJfNTliYTM2YWRkYzJiMmY5NDAxNTgwZjAxNGM3ZjU4ZWE0ZTMwOTg5ZCI7aTozO3M6MTc6InBhc3N3b3JkX2hhc2hfd2ViIjtzOjY0OiIxZmMwZjM2ZGNiOGM2YmNiZTRmNmE5NmI3MmNmMjY2NTY4NWUwN2JkNWRhMDkxMGYxMDg4ODE1MjgzMDM2NjEyIjt9', 1796227059);
 
 -- --------------------------------------------------------
 
@@ -428,6 +490,14 @@ CREATE TABLE `viewing_appointments` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Đang đổ dữ liệu cho bảng `viewing_appointments`
+--
+
+INSERT INTO `viewing_appointments` (`id`, `room_id`, `tenant_id`, `appointment_date`, `message`, `status`, `landlord_note`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, '2026-12-03 09:30:00', 'Em muon den xem phong P101 vao sang mai.', 'completed', 'Da dan khach xem phong xong.', '2026-12-02 03:15:00', '2026-12-02 03:20:00'),
+(2, 1, 1, '2026-12-05 15:00:00', 'Em xin phep xem lai phong cung ban o ghep.', 'confirmed', 'Chu nha dong y lich hen.', '2026-12-02 03:25:00', '2026-12-02 03:30:00');
 
 --
 -- Chỉ mục cho các bảng đã đổ
@@ -594,7 +664,7 @@ ALTER TABLE `viewing_appointments`
 -- AUTO_INCREMENT cho bảng `admin_settings`
 --
 ALTER TABLE `admin_settings`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT cho bảng `amenities`
@@ -606,7 +676,7 @@ ALTER TABLE `amenities`
 -- AUTO_INCREMENT cho bảng `deposits`
 --
 ALTER TABLE `deposits`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT cho bảng `failed_jobs`
@@ -618,7 +688,7 @@ ALTER TABLE `failed_jobs`
 -- AUTO_INCREMENT cho bảng `favorites`
 --
 ALTER TABLE `favorites`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT cho bảng `jobs`
@@ -636,7 +706,7 @@ ALTER TABLE `migrations`
 -- AUTO_INCREMENT cho bảng `notifications`
 --
 ALTER TABLE `notifications`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT cho bảng `personal_access_tokens`
@@ -648,13 +718,13 @@ ALTER TABLE `personal_access_tokens`
 -- AUTO_INCREMENT cho bảng `rental_requests`
 --
 ALTER TABLE `rental_requests`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT cho bảng `reviews`
 --
 ALTER TABLE `reviews`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT cho bảng `rooms`
@@ -666,13 +736,13 @@ ALTER TABLE `rooms`
 -- AUTO_INCREMENT cho bảng `room_amenities`
 --
 ALTER TABLE `room_amenities`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT cho bảng `room_images`
 --
 ALTER TABLE `room_images`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT cho bảng `users`
@@ -684,7 +754,7 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT cho bảng `viewing_appointments`
 --
 ALTER TABLE `viewing_appointments`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- Các ràng buộc cho các bảng đã đổ
