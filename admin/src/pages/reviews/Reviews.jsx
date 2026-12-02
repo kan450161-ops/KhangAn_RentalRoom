@@ -14,82 +14,9 @@ import {
   EyeClosed,
   MessageCircle,
 } from 'lucide-react'
-
-// Dữ liệu đánh giá mẫu
-const initialReviews = [
-  {
-    id: 'DG001',
-    roomTitle: 'Phòng trọ cao cấp gần Đại học',
-    tenant: 'Nguyễn Văn An',
-    rating: 5,
-    comment:
-      'Phòng rất sạch sẽ, thoáng mát. Chủ trọ thân thiện và hỗ trợ nhiệt tình. Vị trí cũng thuận tiện đi học.',
-    reviewDate: '2026-11-20',
-    status: 'visible',
-    landlord: 'Trần Thị Hoa',
-    rentalRequestId: 'RT001',
-  },
-  {
-    id: 'DG002',
-    roomTitle: 'Phòng trọ full nội thất',
-    tenant: 'Lê Thị Mai',
-    rating: 4,
-    comment:
-      'Phòng đầy đủ tiện nghi, giá cả hợp lý. Tuy nhiên khu vực để xe hơi nhỏ.',
-    reviewDate: '2026-11-21',
-    status: 'visible',
-    landlord: 'Nguyễn Minh Tuấn',
-    rentalRequestId: 'RT002',
-  },
-  {
-    id: 'DG003',
-    roomTitle: 'Phòng trọ có gác và máy lạnh',
-    tenant: 'Phạm Quốc Bảo',
-    rating: 2,
-    comment:
-      'Phòng chưa được vệ sinh kỹ trước khi bàn giao. Mong chủ trọ cải thiện vấn đề này.',
-    reviewDate: '2026-11-22',
-    status: 'visible',
-    landlord: 'Lê Văn Hùng',
-    rentalRequestId: 'RT003',
-  },
-  {
-    id: 'DG004',
-    roomTitle: 'Phòng trọ gần chợ',
-    tenant: 'Hoàng Thị Lan',
-    rating: 1,
-    comment:
-      'Nội dung đánh giá có dấu hiệu xúc phạm cá nhân và sử dụng ngôn từ không phù hợp.',
-    reviewDate: '2026-11-23',
-    status: 'hidden',
-    landlord: 'Phạm Văn Nam',
-    rentalRequestId: 'RT004',
-  },
-  {
-    id: 'DG005',
-    roomTitle: 'Phòng trọ mới xây, có ban công',
-    tenant: 'Đặng Minh Khoa',
-    rating: 5,
-    comment:
-      'Phòng mới, đẹp, có ban công thoáng. Mình rất hài lòng với trải nghiệm thuê phòng.',
-    reviewDate: '2026-11-25',
-    status: 'visible',
-    landlord: 'Trần Thị Hoa',
-    rentalRequestId: 'RT005',
-  },
-  {
-    id: 'DG006',
-    roomTitle: 'Phòng trọ giá rẻ cho sinh viên',
-    tenant: 'Võ Thị Ngọc',
-    rating: 3,
-    comment:
-      'Phòng phù hợp với sinh viên, mức giá ổn. Một vài tiện nghi cần được nâng cấp thêm.',
-    reviewDate: '2026-11-26',
-    status: 'visible',
-    landlord: 'Nguyễn Minh Tuấn',
-    rentalRequestId: 'RT006',
-  },
-]
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import useApiCollection from '../../hooks/useApiCollection'
+import { getApiError, patchRecord } from '../../lib/api'
 
 const statusOptions = [
   { value: 'all', label: 'Tất cả trạng thái' },
@@ -208,11 +135,24 @@ function DetailItem({ label, value, icon: Icon }) {
 }
 
 function ReviewsPage() {
-  const [reviews, setReviews] = useState(initialReviews)
+  const { items, error, setError, reload } = useApiCollection('/admin/reviews')
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [ratingFilter, setRatingFilter] = useState('all')
   const [selectedReview, setSelectedReview] = useState(null)
+
+  const reviews = items.map((item) => ({
+    ...item,
+    recordId: item.id,
+    id: `DG${String(item.id).padStart(4, '0')}`,
+    roomTitle: item.room?.title || '',
+    landlord: item.room?.landlord?.name || '',
+    tenant: item.user?.name || '',
+    rating: Number(item.rating),
+    comment: item.comment || '',
+    reviewDate: item.created_at?.slice(0, 10) || '',
+    rentalRequestId: item.rental_request_id ? `YT-${String(item.rental_request_id).padStart(4, '0')}` : '',
+  }))
 
   // Tìm kiếm và lọc đánh giá
   const filteredReviews = useMemo(() => {
@@ -220,7 +160,7 @@ function ReviewsPage() {
       const keyword = searchTerm.toLowerCase().trim()
 
       const matchesSearch =
-        review.id.toLowerCase().includes(keyword) ||
+        String(review.id).toLowerCase().includes(keyword) ||
         review.roomTitle.toLowerCase().includes(keyword) ||
         review.tenant.toLowerCase().includes(keyword) ||
         review.landlord.toLowerCase().includes(keyword) ||
@@ -260,7 +200,7 @@ function ReviewsPage() {
   }, [reviews])
 
   // Ẩn hoặc hiển thị lại đánh giá
-  const toggleReviewStatus = (review) => {
+  const toggleReviewStatus = async (review) => {
     const newStatus =
       review.status === 'visible' ? 'hidden' : 'visible'
 
@@ -273,24 +213,22 @@ function ReviewsPage() {
 
     if (!confirmed) return
 
-    const updatedReview = {
-      ...review,
-      status: newStatus,
-    }
-
-    setReviews((prev) =>
-      prev.map((item) =>
-        item.id === review.id ? updatedReview : item,
-      ),
-    )
-
-    if (selectedReview?.id === review.id) {
-      setSelectedReview(updatedReview)
+    try {
+      await patchRecord(`/admin/reviews/${review.recordId}/status`, {
+        status: newStatus,
+      })
+      await reload()
+      if (selectedReview?.recordId === review.recordId) {
+        setSelectedReview({ ...review, status: newStatus })
+      }
+    } catch (error) {
+      setError(getApiError(error))
     }
   }
 
   return (
     <div className="space-y-6">
+      <ApiErrorBanner error={error} />
       {/* Tiêu đề */}
       <div>
         <h1 className="text-2xl font-semibold text-[#1F1F1D]">

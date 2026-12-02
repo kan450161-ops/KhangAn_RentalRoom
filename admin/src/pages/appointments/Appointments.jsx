@@ -15,94 +15,10 @@ import {
     Check,
     X,
 } from 'lucide-react'
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import useApiCollection from '../../hooks/useApiCollection'
+import { getApiError, patchRecord } from '../../lib/api'
 
-// Dữ liệu lịch hẹn mẫu
-const initialAppointments = [
-    {
-        id: 1,
-        roomTitle: 'Phòng trọ mini gần Đại học Quốc gia',
-        tenant: 'Nguyễn Văn An',
-        tenantPhone: '0901234567',
-        landlord: 'Trần Minh Tuấn',
-        landlordPhone: '0912345678',
-        address: 'Linh Trung, Thủ Đức, TP. Hồ Chí Minh',
-        appointmentDate: '2026-11-28',
-        appointmentTime: '08:30',
-        message: 'Tôi muốn đến xem phòng và tìm hiểu thêm về chi phí điện nước.',
-        status: 'pending',
-        note: '',
-    },
-    {
-        id: 2,
-        roomTitle: 'Phòng trọ đầy đủ nội thất',
-        tenant: 'Lê Thị Mai',
-        tenantPhone: '0902345678',
-        landlord: 'Phạm Quốc Bảo',
-        landlordPhone: '0923456789',
-        address: 'Dĩ An, Bình Dương',
-        appointmentDate: '2026-11-29',
-        appointmentTime: '14:00',
-        message: 'Tôi muốn xem phòng vào cuối tuần.',
-        status: 'confirmed',
-        note: 'Chủ trọ đã xác nhận lịch hẹn.',
-    },
-    {
-        id: 3,
-        roomTitle: 'Phòng trọ có ban công',
-        tenant: 'Trần Hoàng Nam',
-        tenantPhone: '0903456789',
-        landlord: 'Nguyễn Thanh Hùng',
-        landlordPhone: '0934567890',
-        address: 'Hiệp Bình Chánh, Thủ Đức',
-        appointmentDate: '2026-11-25',
-        appointmentTime: '09:00',
-        message: 'Tôi muốn xem phòng vào buổi sáng.',
-        status: 'completed',
-        note: 'Người thuê đã đến xem phòng.',
-    },
-    {
-        id: 4,
-        roomTitle: 'Phòng trọ giá rẻ cho sinh viên',
-        tenant: 'Phạm Gia Huy',
-        tenantPhone: '0904567890',
-        landlord: 'Trần Minh Tuấn',
-        landlordPhone: '0912345678',
-        address: 'Đông Hòa, Dĩ An, Bình Dương',
-        appointmentDate: '2026-11-30',
-        appointmentTime: '15:30',
-        message: 'Tôi muốn đặt lịch xem phòng.',
-        status: 'rejected',
-        note: 'Phòng đã có người thuê.',
-    },
-    {
-        id: 5,
-        roomTitle: 'Phòng trọ có máy lạnh và Wi-Fi',
-        tenant: 'Đỗ Ngọc Linh',
-        tenantPhone: '0905678901',
-        landlord: 'Phạm Quốc Bảo',
-        landlordPhone: '0923456789',
-        address: 'Linh Chiểu, Thủ Đức, TP. Hồ Chí Minh',
-        appointmentDate: '2026-11-27',
-        appointmentTime: '10:00',
-        message: 'Tôi muốn xem phòng trước khi quyết định thuê.',
-        status: 'cancelled',
-        note: 'Người thuê đã hủy lịch.',
-    },
-    {
-        id: 6,
-        roomTitle: 'Phòng trọ gần khu công nghệ cao',
-        tenant: 'Võ Thành Đạt',
-        tenantPhone: '0906789012',
-        landlord: 'Nguyễn Thanh Hùng',
-        landlordPhone: '0934567890',
-        address: 'Tăng Nhơn Phú, Thủ Đức',
-        appointmentDate: '2026-12-01',
-        appointmentTime: '17:00',
-        message: 'Tôi có thể xem phòng sau giờ làm không?',
-        status: 'pending',
-        note: '',
-    },
-]
 // Các trạng thái lịch hẹn và thông tin hiển thị
 const statusOptions = [
     { value: 'all', label: 'Tất cả trạng thái' },
@@ -208,10 +124,26 @@ function DetailItem({ icon: Icon, label, value }) {
 }
 // Component chính hiển thị trang quản lý lịch hẹn
 function AppointmentsPage() {
-    const [appointments, setAppointments] = useState(initialAppointments)
+    const { items, error, setError, reload } = useApiCollection('/admin/appointments')
     const [searchTerm, setSearchTerm] = useState('')
     const [statusFilter, setStatusFilter] = useState('all')
     const [selectedAppointment, setSelectedAppointment] = useState(null)
+
+    const appointments = items.map((item) => {
+            const appointmentDate = item.appointment_date || ''
+            return {
+                ...item,
+                roomTitle: item.room?.title || '',
+                address: item.room?.address || '',
+                tenant: item.tenant?.name || '',
+                tenantPhone: item.tenant?.phone || '',
+                landlord: item.room?.landlord?.name || '',
+                landlordPhone: item.room?.landlord?.phone || '',
+                appointmentDate: appointmentDate.slice(0, 10),
+                appointmentTime: appointmentDate.slice(11, 16),
+                note: item.landlord_note || '',
+            }
+        })
 
     const pendingCount = appointments.filter(
         (item) => item.status === 'pending',
@@ -243,7 +175,7 @@ function AppointmentsPage() {
     }, [appointments, searchTerm, statusFilter])
 
     // Hàm cập nhật trạng thái của một lịch hẹn
-    function updateStatus(appointment, nextStatus) {
+    async function updateStatus(appointment, nextStatus) {
         const statusLabels = {
             confirmed: 'xác nhận',
             rejected: 'từ chối',
@@ -264,31 +196,25 @@ function AppointmentsPage() {
             completed: 'Lịch hẹn đã được đánh dấu hoàn thành.',
         }
 
-        setAppointments((current) =>
-            current.map((item) =>
-                item.id === appointment.id
-                    ? {
-                        ...item,
-                        status: nextStatus,
-                        note: defaultNotes[nextStatus],
-                    }
-                    : item,
-            ),
-        )
-
-        setSelectedAppointment((current) =>
-            current?.id === appointment.id
-                ? {
-                    ...current,
-                    status: nextStatus,
-                    note: defaultNotes[nextStatus],
-                }
-                : current,
-        )
+        try {
+            await patchRecord(`/admin/appointments/${appointment.id}/status`, {
+                status: nextStatus,
+                landlord_note: defaultNotes[nextStatus],
+            })
+            await reload()
+            setSelectedAppointment((current) =>
+                current?.id === appointment.id
+                    ? { ...current, status: nextStatus, note: defaultNotes[nextStatus] }
+                    : current,
+            )
+        } catch (error) {
+            setError(getApiError(error))
+        }
     }
 
     return (
         <div className="space-y-6">
+            <ApiErrorBanner error={error} />
             {/* Tiêu đề */}
             <div>
                 <h1 className="text-2xl font-semibold text-[#1F1F1D]">

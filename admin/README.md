@@ -1,4 +1,21 @@
-# React + Vite
+# KhangAn RentalRoom Admin
+
+## Run locally
+
+Start the Laravel API first, then run the admin app:
+
+```powershell
+npm install
+npm run dev
+```
+
+Open `/admin/login` to access the admin portal. Admin accounts are not publicly
+registered; create one from the backend with `php artisan admin:create` after
+running migrations.
+
+The Vite development server proxies `/api`, `/auth`, and `/sanctum` requests to
+`http://127.0.0.1:8000`. Admin login uses a Laravel session, and management API
+routes require an active admin account.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

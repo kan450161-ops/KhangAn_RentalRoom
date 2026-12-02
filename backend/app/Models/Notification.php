@@ -16,12 +16,16 @@ class Notification extends Model
         'title',
         'message',
         'type',
+        'audience',
+        'status',
+        'recipient_count',
         'is_read',
         'created_at',
     ];
 
     protected $casts = [
         'is_read' => 'boolean',
+        'recipient_count' => 'integer',
     ];
 
     public function user()

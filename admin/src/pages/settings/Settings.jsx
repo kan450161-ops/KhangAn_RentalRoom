@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   UserRound,
   LockKeyhole,
@@ -11,11 +11,13 @@ import {
   ShieldCheck,
   Info,
 } from 'lucide-react'
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import { getApiError, getCollection, updateRecord } from '../../lib/api'
 
 const initialProfile = {
   name: 'Quản trị viên',
-  email: 'admin@khang an.com'.replace(' ', ''),
-  phone: '0901234567',
+  email: '',
+  phone: '',
   role: 'Quản trị viên hệ thống',
 }
 
@@ -43,6 +45,16 @@ function SectionTitle({ icon: Icon, title, description }) {
 function SettingsPage() {
   const [profile, setProfile] = useState(initialProfile)
   const [notifications, setNotifications] = useState(initialNotifications)
+  const [apiError, setApiError] = useState('')
+
+  useEffect(() => {
+    getCollection('/admin/settings')
+      .then((settings) => {
+        setProfile({ ...initialProfile, ...settings.profile })
+        setNotifications({ ...initialNotifications, ...settings.notifications })
+      })
+      .catch((error) => setApiError(getApiError(error)))
+  }, [])
 
   const [password, setPassword] = useState({
     current: '',
@@ -59,7 +71,25 @@ function SettingsPage() {
     setProfile((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleSaveProfile = (event) => {
+  const saveSettings = async () => {
+    try {
+      await updateRecord('/admin/settings', {
+        profile: {
+          name: profile.name,
+          email: profile.email,
+          phone: profile.phone,
+        },
+        notifications,
+      })
+      setApiError('')
+      return true
+    } catch (error) {
+      setApiError(getApiError(error))
+      return false
+    }
+  }
+
+  const handleSaveProfile = async (event) => {
     event.preventDefault()
 
     if (!profile.name.trim() || !profile.email.trim() || !profile.phone.trim()) {
@@ -67,7 +97,12 @@ function SettingsPage() {
       return
     }
 
-    alert('Cập nhật thông tin quản trị viên thành công! (Mô phỏng)')
+    if (await saveSettings()) {
+      window.dispatchEvent(new CustomEvent('admin-profile-updated', {
+        detail: { name: profile.name, email: profile.email },
+      }))
+      alert('Đã lưu thông tin quản trị viên.')
+    }
   }
 
   const handlePasswordChange = (event) => {
@@ -93,13 +128,7 @@ function SettingsPage() {
       return
     }
 
-    alert('Đổi mật khẩu thành công! (Mô phỏng, chưa lưu vào hệ thống)')
-
-    setPassword({
-      current: '',
-      newPassword: '',
-      confirm: '',
-    })
+    alert('Giao diện đổi mật khẩu đã có, nhưng API cập nhật mật khẩu chưa được triển khai.')
   }
 
   const toggleNotification = (key) => {
@@ -158,6 +187,7 @@ function SettingsPage() {
 
   return (
     <div className="min-h-screen space-y-6 bg-[#FAF8F5] p-4 md:p-6">
+    <ApiErrorBanner error={apiError} />
       {/* Page heading */}
       <div>
         <p className="mb-1 text-sm text-[#8A847B]">
@@ -356,6 +386,17 @@ function SettingsPage() {
             </div>
           ))}
         </div>
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={async () => {
+              if (await saveSettings()) alert('Đã lưu cài đặt thông báo.')
+            }}
+            className="rounded-lg bg-[#C86D51] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#B65D43]"
+          >
+            Lưu cài đặt thông báo
+          </button>
+        </div>
       </section>
 
       {/* System information */}
@@ -392,9 +433,8 @@ function SettingsPage() {
         <div className="mt-5 flex gap-3 rounded-lg bg-[#F7F5F1] p-4">
           <Info size={19} className="mt-0.5 shrink-0 text-[#8A847B]" />
           <p className="text-xs leading-5 text-[#6E6A63]">
-            Đây là trang cài đặt mô phỏng ở giao diện quản trị. Các thay đổi
-            sẽ được kết nối với API Laravel và cơ sở dữ liệu MySQL ở giai đoạn
-            xây dựng Backend.
+            Thông tin hồ sơ và tùy chọn thông báo được lưu qua API Laravel.
+            API đổi mật khẩu quản trị chưa được triển khai.
           </p>
         </div>
       </section>
@@ -407,8 +447,8 @@ function SettingsPage() {
             Lưu ý bảo mật
           </p>
           <p className="mt-1 text-xs leading-5 text-[#6E6A63]">
-            Khi kết nối Backend, mật khẩu cần được kiểm tra và mã hóa ở phía
-            Laravel. Không lưu mật khẩu dạng văn bản trực tiếp trong cơ sở dữ liệu.
+            Đăng nhập quản trị được xác thực bằng phiên bảo mật ở Laravel.
+            Mật khẩu không được lưu trực tiếp trên trình duyệt.
           </p>
         </div>
       </div>

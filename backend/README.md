@@ -7,6 +7,27 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## KhangAn RentalRoom API
+
+The admin API is available under `/api/admin`. Configure the database in `.env`,
+then install and initialize the application:
+
+```powershell
+composer install
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+php artisan key:generate
+php artisan migrate
+php artisan admin:create
+php artisan serve
+```
+
+`admin:create` securely prompts for an admin name, email, and password. Admin
+registration is not public; use this command to provision an administrator.
+
+The admin client runs from the sibling `admin` directory and proxies API
+requests to `http://127.0.0.1:8000`. Configure the database in `.env` before
+running migrations. Generate the application key only during initial setup.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

@@ -55,6 +55,7 @@ class RoomController extends Controller
             'max_people' => 'nullable|integer|min:1',
             'status' => 'nullable|in:available,held,rented,hidden',
             'approval_status' => 'nullable|in:pending,approved,rejected',
+            'rejection_reason' => 'nullable|string',
             'amenity_ids' => 'nullable|array',
             'amenity_ids.*' => 'exists:amenities,id',
             'image_url' => 'nullable|string',
@@ -102,6 +103,7 @@ class RoomController extends Controller
             'max_people' => 'nullable|integer|min:1',
             'status' => 'nullable|in:available,held,rented,hidden',
             'approval_status' => 'nullable|in:pending,approved,rejected',
+            'rejection_reason' => 'nullable|string',
             'amenity_ids' => 'nullable|array',
             'amenity_ids.*' => 'exists:amenities,id',
             'image_url' => 'nullable|string',
@@ -147,8 +149,13 @@ class RoomController extends Controller
     public function reject(Request $request, $id)
     {
         $room = Room::findOrFail($id);
+        $validated = $request->validate([
+            'rejection_reason' => 'required|string|max:2000',
+        ]);
+
         $room->approval_status = 'rejected';
         $room->status = 'hidden';
+        $room->rejection_reason = $validated['rejection_reason'];
         $room->save();
 
         return response()->json([

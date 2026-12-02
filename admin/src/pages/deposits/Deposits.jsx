@@ -19,130 +19,30 @@ import {
     Building2,
     CircleDollarSign,
 } from 'lucide-react'
-
-// Dữ liệu đặt cọc mẫu
-const initialDeposits = [
-    {
-        id: 'DC001',
-        roomTitle: 'Phòng trọ cao cấp gần Đại học',
-        tenant: 'Nguyễn Văn An',
-        tenantPhone: '0901234567',
-        landlord: 'Trần Thị Hoa',
-        landlordPhone: '0912345678',
-        address: 'Phường 7, Tuy Hòa, Đắk Lắk',
-        rentalRequestId: 'RT001',
-        amount: 2000000,
-        paymentMethod: 'Chuyển khoản mô phỏng',
-        transactionCode: 'TXN20261120001',
-        depositedAt: '2026-11-20',
-        confirmedAt: '2026-11-20',
-        status: 'confirmed',
-        note: 'Đã xác nhận khoản đặt cọc.',
-    },
-    {
-        id: 'DC002',
-        roomTitle: 'Phòng trọ full nội thất',
-        tenant: 'Lê Thị Mai',
-        tenantPhone: '0902345678',
-        landlord: 'Nguyễn Minh Tuấn',
-        landlordPhone: '0923456789',
-        address: 'Phường 5, Tuy Hòa, Đắk Lắk',
-        rentalRequestId: 'RT002',
-        amount: 1500000,
-        paymentMethod: 'Tiền mặt mô phỏng',
-        transactionCode: 'TXN20261122002',
-        depositedAt: '2026-11-22',
-        confirmedAt: '',
-        status: 'pending',
-        note: 'Đang chờ quản trị viên xác nhận.',
-    },
-    {
-        id: 'DC003',
-        roomTitle: 'Phòng trọ có gác và máy lạnh',
-        tenant: 'Phạm Quốc Bảo',
-        tenantPhone: '0933456789',
-        landlord: 'Lê Văn Hùng',
-        landlordPhone: '0934567890',
-        address: 'Phường 9, Tuy Hòa, Đắk Lắk',
-        rentalRequestId: 'RT003',
-        amount: 2500000,
-        paymentMethod: 'Chuyển khoản mô phỏng',
-        transactionCode: 'TXN20261123003',
-        depositedAt: '2026-11-23',
-        confirmedAt: '',
-        status: 'cancelled',
-        note: 'Khoản đặt cọc đã bị hủy theo yêu cầu.',
-    },
-    {
-        id: 'DC004',
-        roomTitle: 'Phòng trọ gần chợ',
-        tenant: 'Hoàng Thị Lan',
-        tenantPhone: '0944567890',
-        landlord: 'Phạm Văn Nam',
-        landlordPhone: '0945678901',
-        address: 'Phường 4, Tuy Hòa, Đắk Lắk',
-        rentalRequestId: 'RT004',
-        amount: 1800000,
-        paymentMethod: 'Chuyển khoản mô phỏng',
-        transactionCode: 'TXN20261124004',
-        depositedAt: '2026-11-24',
-        confirmedAt: '',
-        status: 'pending',
-        note: 'Chờ kiểm tra thông tin đặt cọc.',
-    },
-    {
-        id: 'DC005',
-        roomTitle: 'Phòng trọ mới xây, có ban công',
-        tenant: 'Đặng Minh Khoa',
-        tenantPhone: '0955678901',
-        landlord: 'Trần Thị Hoa',
-        landlordPhone: '0912345678',
-        address: 'Phường 6, Tuy Hòa, Đắk Lắk',
-        rentalRequestId: 'RT005',
-        amount: 3000000,
-        paymentMethod: 'Tiền mặt mô phỏng',
-        transactionCode: 'TXN20261125005',
-        depositedAt: '2026-11-25',
-        confirmedAt: '2026-11-25',
-        status: 'confirmed',
-        note: 'Đã xác nhận khoản đặt cọc.',
-    },
-    {
-        id: 'DC006',
-        roomTitle: 'Phòng trọ giá rẻ cho sinh viên',
-        tenant: 'Võ Thị Ngọc',
-        tenantPhone: '0966789012',
-        landlord: 'Nguyễn Minh Tuấn',
-        landlordPhone: '0923456789',
-        address: 'Phường 2, Tuy Hòa, Đắk Lắk',
-        rentalRequestId: 'RT006',
-        amount: 1000000,
-        paymentMethod: 'Chuyển khoản mô phỏng',
-        transactionCode: 'TXN20261126006',
-        depositedAt: '2026-11-26',
-        confirmedAt: '',
-        status: 'pending',
-        note: 'Đang chờ xác nhận.',
-    },
-]
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import useApiCollection from '../../hooks/useApiCollection'
+import { getApiError, patchRecord } from '../../lib/api'
 
 const statusOptions = [
     { value: 'all', label: 'Tất cả trạng thái' },
     { value: 'pending', label: 'Chờ xác nhận' },
     { value: 'confirmed', label: 'Đã xác nhận' },
     { value: 'cancelled', label: 'Đã hủy' },
+    { value: 'refunded', label: 'Đã hoàn tiền' },
 ]
 
 const statusLabels = {
     pending: 'Chờ xác nhận',
     confirmed: 'Đã xác nhận',
     cancelled: 'Đã hủy',
+    refunded: 'Đã hoàn tiền',
 }
 
 const statusStyles = {
     pending: 'bg-amber-50 text-amber-700',
     confirmed: 'bg-green-50 text-green-700',
     cancelled: 'bg-red-50 text-red-700',
+    refunded: 'bg-slate-100 text-slate-700',
 }
 
 function formatCurrency(value) {
@@ -217,10 +117,29 @@ function DetailItem({ label, value, icon: Icon }) {
 }
 
 function DepositsPage() {
-    const [deposits, setDeposits] = useState(initialDeposits)
+    const { items, error, setError, reload } = useApiCollection('/admin/deposits')
     const [searchTerm, setSearchTerm] = useState('')
     const [statusFilter, setStatusFilter] = useState('all')
     const [selectedDeposit, setSelectedDeposit] = useState(null)
+
+    const deposits = items.map((item) => ({
+        ...item,
+        recordId: item.id,
+        id: `DC${String(item.id).padStart(3, '0')}`,
+        rentalRequestId: item.rental_request_id ? `YT-${String(item.rental_request_id).padStart(4, '0')}` : '',
+        roomTitle: item.rental_request?.room?.title || '',
+        address: item.rental_request?.room?.address || '',
+        tenant: item.rental_request?.tenant?.name || '',
+        tenantPhone: item.rental_request?.tenant?.phone || '',
+        landlord: item.rental_request?.room?.landlord?.name || '',
+        landlordPhone: item.rental_request?.room?.landlord?.phone || '',
+        amount: Number(item.amount),
+        paymentMethod: item.payment_method || '',
+        transactionCode: item.transaction_code || '',
+        depositedAt: item.deposited_at?.slice(0, 10) || '',
+        confirmedAt: item.confirmed_at?.slice(0, 10) || '',
+        note: item.admin_note || '',
+    }))
 
     // Tìm kiếm và lọc đặt cọc
     const filteredDeposits = useMemo(() => {
@@ -228,7 +147,7 @@ function DepositsPage() {
             const keyword = searchTerm.toLowerCase().trim()
 
             const matchesSearch =
-                deposit.id.toLowerCase().includes(keyword) ||
+                String(deposit.id).toLowerCase().includes(keyword) ||
                 deposit.roomTitle.toLowerCase().includes(keyword) ||
                 deposit.tenant.toLowerCase().includes(keyword) ||
                 deposit.landlord.toLowerCase().includes(keyword) ||
@@ -255,7 +174,7 @@ function DepositsPage() {
     }, [deposits])
 
     // Cập nhật trạng thái đặt cọc
-    const updateStatus = (deposit, newStatus) => {
+    const updateStatus = async (deposit, newStatus) => {
         const actionText =
             newStatus === 'confirmed' ? 'xác nhận' : 'hủy'
 
@@ -265,32 +184,32 @@ function DepositsPage() {
 
         if (!confirmed) return
 
-        const updatedDeposit = {
-            ...deposit,
-            status: newStatus,
-            confirmedAt:
-                newStatus === 'confirmed'
-                    ? new Date().toISOString().slice(0, 10)
-                    : '',
-            note:
-                newStatus === 'confirmed'
+        try {
+            await patchRecord(`/admin/deposits/${deposit.recordId}/status`, {
+                status: newStatus,
+                admin_note: newStatus === 'confirmed'
                     ? 'Quản trị viên đã xác nhận khoản đặt cọc.'
                     : 'Quản trị viên đã hủy khoản đặt cọc.',
-        }
-
-        setDeposits((prev) =>
-            prev.map((item) =>
-                item.id === deposit.id ? updatedDeposit : item,
-            ),
-        )
-
-        if (selectedDeposit?.id === deposit.id) {
-            setSelectedDeposit(updatedDeposit)
+            })
+            await reload()
+            if (selectedDeposit?.recordId === deposit.recordId) {
+                setSelectedDeposit({
+                    ...deposit,
+                    status: newStatus,
+                    confirmedAt: newStatus === 'confirmed' ? new Date().toISOString().slice(0, 10) : deposit.confirmedAt,
+                    note: newStatus === 'confirmed'
+                        ? 'Quản trị viên đã xác nhận khoản đặt cọc.'
+                        : 'Quản trị viên đã hủy khoản đặt cọc.',
+                })
+            }
+        } catch (error) {
+            setError(getApiError(error))
         }
     }
 
     return (
         <div className="space-y-6">
+            <ApiErrorBanner error={error} />
             {/* Tiêu đề */}
             <div>
                 <h1 className="text-2xl font-semibold text-[#1F1F1D]">

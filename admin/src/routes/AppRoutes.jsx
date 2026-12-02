@@ -14,94 +14,86 @@ import ReviewsPage from '../pages/reviews/Reviews'
 import NotificationsPage from '../pages/notifications/Notifications'
 import StatisticsPage from '../pages/statistics/Statistics'
 import SettingsPage from '../pages/settings/Settings'
+import AdminLoginPage from '../pages/auth/AdminLogin'
+import RequireAdmin from '../components/auth/RequireAdmin'
 
 
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
+      <Route path="/admin/login" element={<AdminLoginPage />} />
 
-      {/* // Admin routes */}
-      <Route path="/admin/dashboard" element={<Dashboard />} />
-      {/* // User management */}
-      <Route path="/admin/users" element={<UsersPage />} />
-      {/* // Room management */}
-      <Route path="/admin/rooms" element={<RoomsPage />} />
-      {/* // Room approvals */}
-      <Route path="/admin/room-approvals" element={<RoomApprovalsPage />} />
-      {/* // Amenity management */}
-      <Route
-        path="/admin/amenities"
-        element={
-          <AdminLayout>
-            <AmenitiesPage />
-          </AdminLayout>
-        }
-      />
-      {/* // Appointment management */}
-      <Route
-        path="/admin/appointments"
-        element={
-          <AdminLayout>
-            <AppointmentsPage />
-          </AdminLayout>
-        }
-      />
-      {/* // Rental requests */}
-      <Route
-        path="/admin/rental-requests"
-        element={
-          <AdminLayout>
-            <RentalRequestsPage />
-          </AdminLayout>
-        }
-      />
-
-      {/* // Deposit management */}
-      <Route
-        path="/admin/deposits"
-        element={
-          <AdminLayout>
-            <DepositsPage />
-          </AdminLayout>
-        }
-      />
-      {/* review management */}
-      <Route
-        path="/admin/reviews"
-        element={
-          <AdminLayout>
-            <ReviewsPage />
-          </AdminLayout>
-        }
-      />
-      {/* notification management */}
-      <Route
-        path="/admin/notifications"
-        element={
-          <AdminLayout>
-            <NotificationsPage />
-          </AdminLayout>
-        }
-      />
-       {/* staticstics */}
-      <Route
-        path="/admin/statistics"
-        element={
-          <AdminLayout>
-            <StatisticsPage />
-          </AdminLayout>
-        }
-      />
-
-      <Route
-        path="/admin/settings"
-        element={
-          <AdminLayout>
-            <SettingsPage />
-          </AdminLayout>
-        }
-      />
+      <Route element={<RequireAdmin />}>
+        <Route path="/admin/dashboard" element={<Dashboard />} />
+        <Route path="/admin/users" element={<UsersPage />} />
+        <Route path="/admin/rooms" element={<RoomsPage />} />
+        <Route path="/admin/room-approvals" element={<RoomApprovalsPage />} />
+        <Route
+          path="/admin/amenities"
+          element={
+            <AdminLayout>
+              <AmenitiesPage />
+            </AdminLayout>
+          }
+        />
+        <Route
+          path="/admin/appointments"
+          element={
+            <AdminLayout>
+              <AppointmentsPage />
+            </AdminLayout>
+          }
+        />
+        <Route
+          path="/admin/rental-requests"
+          element={
+            <AdminLayout>
+              <RentalRequestsPage />
+            </AdminLayout>
+          }
+        />
+        <Route
+          path="/admin/deposits"
+          element={
+            <AdminLayout>
+              <DepositsPage />
+            </AdminLayout>
+          }
+        />
+        <Route
+          path="/admin/reviews"
+          element={
+            <AdminLayout>
+              <ReviewsPage />
+            </AdminLayout>
+          }
+        />
+        <Route
+          path="/admin/notifications"
+          element={
+            <AdminLayout>
+              <NotificationsPage />
+            </AdminLayout>
+          }
+        />
+        <Route
+          path="/admin/statistics"
+          element={
+            <AdminLayout>
+              <StatisticsPage />
+            </AdminLayout>
+          }
+        />
+        <Route
+          path="/admin/settings"
+          element={
+            <AdminLayout>
+              <SettingsPage />
+            </AdminLayout>
+          }
+        />
+      </Route>
 
       <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
     </Routes>

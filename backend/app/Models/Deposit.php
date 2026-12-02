@@ -19,6 +19,7 @@ class Deposit extends Model
         'status',
         'deposited_at',
         'confirmed_at',
+        'admin_note',
         'created_at',
     ];
 

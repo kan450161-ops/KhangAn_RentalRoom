@@ -22,6 +22,7 @@ class Room extends Model
         'max_people',
         'status',
         'approval_status',
+        'rejection_reason',
     ];
 
     protected $casts = [

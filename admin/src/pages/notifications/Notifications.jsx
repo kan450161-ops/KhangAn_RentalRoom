@@ -20,75 +20,9 @@ import {
   CheckCircle2,
   MessageSquare,
 } from 'lucide-react'
-
-const initialNotifications = [
-  {
-    id: 'TB001',
-    title: 'Chào mừng đến với KhangAn RentalRoom',
-    message:
-      'Chào mừng bạn đến với nền tảng tìm kiếm và đặt phòng trọ. Chúc bạn có trải nghiệm tốt khi sử dụng hệ thống.',
-    type: 'system',
-    audience: 'all',
-    status: 'sent',
-    createdAt: '2026-11-20',
-    recipientCount: 120,
-  },
-  {
-    id: 'TB002',
-    title: 'Thông báo duyệt phòng trọ',
-    message:
-      'Tin đăng phòng trọ của bạn đã được quản trị viên kiểm duyệt và chấp nhận. Phòng hiện đã được hiển thị trên hệ thống.',
-    type: 'room',
-    audience: 'landlords',
-    status: 'sent',
-    createdAt: '2026-11-21',
-    recipientCount: 35,
-  },
-  {
-    id: 'TB003',
-    title: 'Nhắc nhở lịch xem phòng',
-    message:
-      'Bạn có lịch hẹn xem phòng sắp tới. Vui lòng kiểm tra lại thời gian và địa điểm với chủ trọ.',
-    type: 'appointment',
-    audience: 'tenants',
-    status: 'sent',
-    createdAt: '2026-11-22',
-    recipientCount: 48,
-  },
-  {
-    id: 'TB004',
-    title: 'Cập nhật yêu cầu thuê phòng',
-    message:
-      'Yêu cầu thuê phòng của bạn đã được chủ trọ tiếp nhận. Vui lòng theo dõi trạng thái trong ứng dụng.',
-    type: 'rental',
-    audience: 'tenants',
-    status: 'draft',
-    createdAt: '2026-11-25',
-    recipientCount: 0,
-  },
-  {
-    id: 'TB005',
-    title: 'Thông báo xác nhận đặt cọc',
-    message:
-      'Khoản đặt cọc của bạn đã được xác nhận. Vui lòng liên hệ chủ trọ để trao đổi các bước tiếp theo.',
-    type: 'deposit',
-    audience: 'tenants',
-    status: 'sent',
-    createdAt: '2026-11-26',
-    recipientCount: 27,
-  },
-  {
-    id: 'TB006',
-    title: 'Thông báo bảo trì hệ thống',
-    message:
-      'Hệ thống có thể tạm thời gián đoạn trong thời gian bảo trì. Mong người dùng thông cảm.',
-    type: 'system',
-    audience: 'all',
-    status: 'draft',
-    createdAt: '2026-11-27',
-    recipientCount: 0,
-  },
-]
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import useApiCollection from '../../hooks/useApiCollection'
+import { createRecord, deleteRecord, getApiError, patchRecord, updateRecord } from '../../lib/api'
 
 const typeOptions = [
   { value: 'system', label: 'Hệ thống' },
@@ -218,7 +152,7 @@ const emptyForm = {
 }
 
 function NotificationsPage() {
-  const [notifications, setNotifications] = useState(initialNotifications)
+  const { items, error, setError, reload } = useApiCollection('/admin/notifications')
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
@@ -228,13 +162,19 @@ function NotificationsPage() {
   const [formData, setFormData] = useState(emptyForm)
   const [selectedNotification, setSelectedNotification] = useState(null)
 
+  const notifications = items.map((item) => ({
+    ...item,
+    createdAt: item.created_at?.slice(0, 10) || '',
+    recipientCount: item.recipient_count || 0,
+  }))
+
   // Tìm kiếm và lọc thông báo
   const filteredNotifications = useMemo(() => {
     return notifications.filter((notification) => {
       const keyword = searchTerm.toLowerCase().trim()
 
       const matchesSearch =
-        notification.id.toLowerCase().includes(keyword) ||
+        String(notification.id).toLowerCase().includes(keyword) ||
         notification.title.toLowerCase().includes(keyword) ||
         notification.message.toLowerCase().includes(keyword)
 
@@ -277,7 +217,7 @@ function NotificationsPage() {
   }
 
   // Lưu thông báo
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     if (!formData.title.trim() || !formData.message.trim()) {
@@ -285,66 +225,43 @@ function NotificationsPage() {
       return
     }
 
-    if (editingNotification) {
-      setNotifications((prev) =>
-        prev.map((item) =>
-          item.id === editingNotification.id
-            ? { ...item, ...formData }
-            : item,
-        ),
-      )
-    } else {
-      const newNotification = {
-        id: `TB${String(Date.now()).slice(-6)}`,
-        ...formData,
-        status: 'draft',
-        createdAt: new Date().toISOString().slice(0, 10),
-        recipientCount: 0,
+    try {
+      if (editingNotification) {
+        await updateRecord(`/admin/notifications/${editingNotification.id}`, formData)
+      } else {
+        await createRecord('/admin/notifications', formData)
       }
 
-      setNotifications((prev) => [newNotification, ...prev])
+      await reload()
+      setShowForm(false)
+      setEditingNotification(null)
+      setFormData(emptyForm)
+    } catch (error) {
+      setError(getApiError(error))
     }
-
-    setShowForm(false)
-    setEditingNotification(null)
-    setFormData(emptyForm)
   }
 
   // Gửi thông báo
-  const sendNotification = (notification) => {
+  const sendNotification = async (notification) => {
     const confirmed = window.confirm(
       `Bạn có chắc chắn muốn gửi thông báo "${notification.title}" đến ${audienceLabels[notification.audience]}?`,
     )
 
     if (!confirmed) return
 
-    // Mô phỏng số người nhận, chưa kết nối người dùng thật
-    const simulatedRecipients =
-      notification.audience === 'all'
-        ? 120
-        : notification.audience === 'tenants'
-          ? 85
-          : 35
-
-    const updatedNotification = {
-      ...notification,
-      status: 'sent',
-      recipientCount: simulatedRecipients,
-    }
-
-    setNotifications((prev) =>
-      prev.map((item) =>
-        item.id === notification.id ? updatedNotification : item,
-      ),
-    )
-
-    if (selectedNotification?.id === notification.id) {
-      setSelectedNotification(updatedNotification)
+    try {
+      await patchRecord(`/admin/notifications/${notification.id}/send`)
+      await reload()
+      if (selectedNotification?.id === notification.id) {
+        setSelectedNotification({ ...notification, status: 'sent' })
+      }
+    } catch (error) {
+      setError(getApiError(error))
     }
   }
 
   // Xóa bản nháp
-  const deleteNotification = (notification) => {
+  const deleteNotification = async (notification) => {
     if (notification.status !== 'draft') return
 
     const confirmed = window.confirm(
@@ -353,17 +270,20 @@ function NotificationsPage() {
 
     if (!confirmed) return
 
-    setNotifications((prev) =>
-      prev.filter((item) => item.id !== notification.id),
-    )
-
-    if (selectedNotification?.id === notification.id) {
-      setSelectedNotification(null)
+    try {
+      await deleteRecord(`/admin/notifications/${notification.id}`)
+      await reload()
+      if (selectedNotification?.id === notification.id) {
+        setSelectedNotification(null)
+      }
+    } catch (error) {
+      setError(getApiError(error))
     }
   }
 
   return (
     <div className="space-y-6">
+      <ApiErrorBanner error={error} />
       {/* Tiêu đề và nút thêm */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -740,7 +660,7 @@ function NotificationsPage() {
               />
 
               <DetailItem
-                label="Số người nhận (mô phỏng)"
+                label="Số người dùng trong nhóm nhận"
                 value={selectedNotification.recipientCount}
                 icon={UserRound}
               />

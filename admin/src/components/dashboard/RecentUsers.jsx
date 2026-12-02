@@ -1,31 +1,7 @@
 
 import { MoreHorizontal } from 'lucide-react'
 
-const users = [
-  {
-    name: 'Nguyễn Minh Anh',
-    email: 'minhanh@gmail.com',
-    role: 'Người thuê',
-    date: '20/11/2026',
-    initials: 'MA',
-  },
-  {
-    name: 'Trần Quốc Bảo',
-    email: 'quocbao@gmail.com',
-    role: 'Chủ trọ',
-    date: '19/11/2026',
-    initials: 'QB',
-  },
-  {
-    name: 'Lê Hoàng Nam',
-    email: 'hoangnam@gmail.com',
-    role: 'Người thuê',
-    date: '19/11/2026',
-    initials: 'HN',
-  },
-]
-
-function RecentUsers() {
+function RecentUsers({ users }) {
   return (
     <section className="rounded-2xl border border-[#E6E1D6] bg-white">
       <div className="flex items-center justify-between border-b border-[#E6E1D6] px-5 py-4">
@@ -45,9 +21,9 @@ function RecentUsers() {
 
       <div className="divide-y divide-[#F0ECE5]">
         {users.map((user) => (
-          <div key={user.email} className="flex items-center gap-3 px-5 py-4">
+          <div key={user.id} className="flex items-center gap-3 px-5 py-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F4E8DF] text-sm font-semibold text-[#A45E46]">
-              {user.initials}
+              {user.name.split(' ').slice(-2).map((word) => word[0]).join('')}
             </div>
 
             <div className="min-w-0 flex-1">
@@ -61,15 +37,15 @@ function RecentUsers() {
 
             <div className="text-right">
               <span className={`rounded-full px-2.5 py-1 text-[11px] ${
-                user.role === 'Chủ trọ'
+                user.role === 'landlord'
                   ? 'bg-[#EAF0E8] text-[#71896E]'
                   : 'bg-[#F7E9E2] text-[#B66A50]'
               }`}>
-                {user.role}
+                {user.role === 'landlord' ? 'Chủ trọ' : user.role === 'tenant' ? 'Người thuê' : 'Quản trị viên'}
               </span>
 
               <p className="mt-2 text-[10px] text-[#A49D93]">
-                {user.date}
+                {user.created_at ? new Date(user.created_at).toLocaleDateString('vi-VN') : ''}
               </p>
             </div>
           </div>

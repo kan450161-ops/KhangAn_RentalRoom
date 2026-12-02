@@ -15,6 +15,7 @@ class Review extends Model
         'rental_request_id',
         'rating',
         'comment',
+        'status',
     ];
 
     protected $casts = [
