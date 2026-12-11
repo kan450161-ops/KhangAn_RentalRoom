@@ -12,8 +12,36 @@ use App\Http\Controllers\Api\Admin\RoomController;
 use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\Admin\StatisticsController;
 use App\Http\Controllers\Api\Admin\UserController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\RoomController as PublicRoomController;
+use App\Http\Controllers\Api\UserController as PublicUserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+// Authentication API (Nhiệm vụ 3)
+Route::prefix('auth')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/me', [AuthController::class, 'me']);
+        Route::post('/logout', [AuthController::class, 'logout']);
+    });
+});
+
+// Public API
+Route::get('/users', [PublicUserController::class, 'index']);
+Route::get('/users/{id}', [PublicUserController::class, 'show']);
+
+Route::get('/rooms', [PublicRoomController::class, 'index']);
+Route::get('/rooms/{id}', [PublicRoomController::class, 'show']);
+
+// Protected Room Management (Chỉ Admin hoặc Landlord)
+Route::middleware(['auth:sanctum', 'role:admin,landlord'])->group(function () {
+    Route::post('/rooms', [PublicRoomController::class, 'store']);
+    Route::put('/rooms/{id}', [PublicRoomController::class, 'update']);
+    Route::delete('/rooms/{id}', [PublicRoomController::class, 'destroy']);
+});
 
 Route::get('/user', function (Request $request) {
     return $request->user();
