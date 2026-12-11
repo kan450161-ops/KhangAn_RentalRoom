@@ -14,8 +14,14 @@ class AmenityController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $query->where('name', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+            $query->where(function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
         }
 
         $amenities = $query->orderBy('id', 'desc')->get();
@@ -31,6 +37,7 @@ class AmenityController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:100|unique:amenities,name',
             'description' => 'nullable|string',
+            'status' => 'required|in:active,inactive',
         ]);
 
         $validated['created_at'] = now();
@@ -50,6 +57,7 @@ class AmenityController extends Controller
         $validated = $request->validate([
             'name' => "required|string|max:100|unique:amenities,name,{$id}",
             'description' => 'nullable|string',
+            'status' => 'required|in:active,inactive',
         ]);
 
         $amenity->update($validated);

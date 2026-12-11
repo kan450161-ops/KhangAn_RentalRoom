@@ -14,6 +14,7 @@ class Amenity extends Model
     protected $fillable = [
         'name',
         'description',
+        'status',
         'created_at',
     ];
 

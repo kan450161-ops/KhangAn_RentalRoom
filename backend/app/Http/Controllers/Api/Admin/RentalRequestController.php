@@ -46,6 +46,7 @@ class RentalRequestController extends Controller
 
         $validated = $request->validate([
             'status' => 'required|in:pending,accepted,rejected,cancelled,completed',
+            'admin_note' => 'nullable|string|max:2000',
         ]);
 
         $rentalRequest->update($validated);

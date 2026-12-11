@@ -11,7 +11,8 @@ class ReviewController extends Controller
     public function index(Request $request)
     {
         $query = Review::with([
-            'room:id,title,address',
+            'room:id,title,address,landlord_id',
+            'room.landlord:id,name',
             'user:id,name,email,avatar'
         ]);
 
@@ -31,11 +32,31 @@ class ReviewController extends Controller
             $query->where('rating', $request->rating);
         }
 
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
         $reviews = $query->orderBy('id', 'desc')->get();
 
         return response()->json([
             'success' => true,
             'data' => $reviews,
+        ]);
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        $review = Review::findOrFail($id);
+        $validated = $request->validate([
+            'status' => 'required|in:visible,hidden',
+        ]);
+
+        $review->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Cập nhật trạng thái đánh giá thành công',
+            'data' => $review,
         ]);
     }
 

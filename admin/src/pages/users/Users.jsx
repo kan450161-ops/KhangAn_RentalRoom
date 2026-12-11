@@ -15,73 +15,43 @@ import {
 } from 'lucide-react'
 
 import AdminLayout from '../../components/layout/AdminLayout'
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import useApiCollection from '../../hooks/useApiCollection'
+import { createRecord, deleteRecord, getApiError, patchRecord, updateRecord } from '../../lib/api'
 
-const initialUsers = [
-  {
-    id: 1,
-    name: 'Nguyễn Minh Anh',
-    email: 'minhanh@gmail.com',
-    phone: '0901234567',
-    role: 'Người thuê',
-    status: 'Hoạt động',
-    date: '20/11/2026',
-  },
-  {
-    id: 2,
-    name: 'Trần Quốc Bảo',
-    email: 'quocbao@gmail.com',
-    phone: '0912345678',
-    role: 'Chủ trọ',
-    status: 'Hoạt động',
-    date: '19/11/2026',
-  },
-  {
-    id: 3,
-    name: 'Lê Hoàng Nam',
-    email: 'hoangnam@gmail.com',
-    phone: '0923456789',
-    role: 'Người thuê',
-    status: 'Đã khóa',
-    date: '18/11/2026',
-  },
-  {
-    id: 4,
-    name: 'Phạm Thu Hà',
-    email: 'thuha@gmail.com',
-    phone: '0934567890',
-    role: 'Chủ trọ',
-    status: 'Hoạt động',
-    date: '17/11/2026',
-  },
-  {
-    id: 5,
-    name: 'Đỗ Thành Công',
-    email: 'thanhcong@gmail.com',
-    phone: '0945678901',
-    role: 'Người thuê',
-    status: 'Hoạt động',
-    date: '16/11/2026',
-  },
-  {
-    id: 6,
-    name: 'Võ Ngọc Mai',
-    email: 'ngocmai@gmail.com',
-    phone: '0956789012',
-    role: 'Chủ trọ',
-    status: 'Đã khóa',
-    date: '15/11/2026',
-  },
-]
+const roleLabels = {
+  tenant: 'Người thuê',
+  landlord: 'Chủ trọ',
+  admin: 'Quản trị viên',
+}
+
+const roleValues = Object.fromEntries(
+  Object.entries(roleLabels).map(([value, label]) => [label, value]),
+)
+
+const statusLabels = { active: 'Hoạt động', locked: 'Đã khóa' }
+
+function mapUser(user) {
+  return {
+    ...user,
+    role: roleLabels[user.role] || user.role,
+    status: statusLabels[user.status] || user.status,
+    date: user.created_at
+      ? new Date(user.created_at).toLocaleDateString('vi-VN')
+      : '',
+  }
+}
 
 function UsersPage() {
-  const [users, setUsers] = useState(initialUsers)
+  const { items, error: apiError, setError: setApiError, reload: loadUsers } = useApiCollection('/admin/users')
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('Tất cả')
   const [statusFilter, setStatusFilter] = useState('Tất cả')
   const [selectedUser, setSelectedUser] = useState(null)
   const [showAddForm, setShowAddForm] = useState(false)
   const [editingUser, setEditingUser] = useState(null)
-  
+
+  const users = items.map(mapUser)
 
 
   const filteredUsers = useMemo(() => {
@@ -103,32 +73,28 @@ function UsersPage() {
     })
   }, [users, search, roleFilter, statusFilter])
 
-  const toggleStatus = (id) => {
-    setUsers((currentUsers) =>
-      currentUsers.map((user) =>
-        user.id === id
-          ? {
-            ...user,
-            status:
-              user.status === 'Hoạt động' ? 'Đã khóa' : 'Hoạt động',
-          }
-          : user,
-      ),
-    )
-
-
+  const toggleStatus = async (id) => {
+    try {
+      await patchRecord(`/admin/users/${id}/toggle-status`)
+      await loadUsers()
+    } catch (error) {
+      setApiError(getApiError(error))
+    }
   }
 
-  const deleteUser = (user) => {
+  const deleteUser = async (user) => {
     const confirmDelete = window.confirm(
       `Bạn có chắc chắn muốn xóa người dùng "${user.name}" không?`
     )
 
     if (!confirmDelete) return
 
-    setUsers((currentUsers) =>
-      currentUsers.filter((item) => item.id !== user.id)
-    )
+    try {
+      await deleteRecord(`/admin/users/${user.id}`)
+      await loadUsers()
+    } catch (error) {
+      setApiError(getApiError(error))
+    }
   }
 
   const totalTenants = users.filter((u) => u.role === 'Người thuê').length
@@ -141,6 +107,7 @@ function UsersPage() {
       subtitle="Theo dõi và quản lý tài khoản người dùng trên hệ thống."
     >
       <div className="space-y-6">
+        <ApiErrorBanner error={apiError} />
         {/* Thống kê */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatBox title="Tổng người dùng" value={users.length} icon={Users} />
@@ -361,16 +328,22 @@ function UsersPage() {
       {editingUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault()
-
-              setUsers((currentUsers) =>
-                currentUsers.map((user) =>
-                  user.id === editingUser.id ? editingUser : user
-                )
-              )
-
-              setEditingUser(null)
+              try {
+                await updateRecord(`/admin/users/${editingUser.id}`, {
+                  name: editingUser.name,
+                  email: editingUser.email,
+                  phone: editingUser.phone,
+                  role: roleValues[editingUser.role] || editingUser.role,
+                  address: editingUser.address,
+                  status: editingUser.status === 'Hoạt động' ? 'active' : 'locked',
+                })
+                setEditingUser(null)
+                await loadUsers()
+              } catch (error) {
+                setApiError(getApiError(error))
+              }
             }}
             className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"
           >
@@ -492,23 +465,23 @@ function UsersPage() {
       {showAddForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault()
 
               const formData = new FormData(e.currentTarget)
-
-              const newUser = {
-                id: Date.now(),
-                name: formData.get('name').trim(),
-                email: formData.get('email').trim(),
-                phone: formData.get('phone').trim(),
-                role: formData.get('role'),
-                status: 'Hoạt động',
-                date: new Date().toLocaleDateString('vi-VN'),
+              try {
+                await createRecord('/admin/users', {
+                  name: formData.get('name').trim(),
+                  email: formData.get('email').trim(),
+                  phone: formData.get('phone').trim(),
+                  role: roleValues[formData.get('role')],
+                  status: 'active',
+                })
+                setShowAddForm(false)
+                await loadUsers()
+              } catch (error) {
+                setApiError(getApiError(error))
               }
-
-              setUsers((currentUsers) => [newUser, ...currentUsers])
-              setShowAddForm(false)
             }}
             className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"
           >

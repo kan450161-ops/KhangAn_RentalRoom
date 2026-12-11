@@ -15,100 +15,9 @@ import {
   Ban,
 } from 'lucide-react'
 import AdminLayout from '../../components/layout/AdminLayout'
-
-// Dữ liệu tin đăng mẫu
-const initialListings = [
-  {
-    id: 1,
-    title: 'Phòng trọ cao cấp gần Đại học',
-    landlord_id: 'Nguyễn Văn Minh',
-    phone: '0901234567',
-    address: 'Đường Nguyễn Huệ, Tuy Hòa',
-    price: 2500000,
-    area: 25,
-    maxPeople: 2,
-    status: 'available',
-    approvalStatus: 'pending',
-    description: 'Phòng sạch sẽ, thoáng mát, gần trường học và chợ.',
-    submittedAt: '2026-11-25',
-    rejectionReason: '',
-  },
-  {
-    id: 2,
-    title: 'Phòng trọ đầy đủ nội thất',
-    landlord_id: 'Trần Thị Hồng',
-    phone: '0912345678',
-    address: 'Đường Lê Duẩn, Tuy Hòa',
-    price: 3200000,
-    area: 30,
-    maxPeople: 3,
-    status: 'available',
-    approvalStatus: 'approved',
-    description: 'Có giường, tủ, máy lạnh và nhà vệ sinh riêng.',
-    submittedAt: '2026-11-22',
-    rejectionReason: '',
-  },
-  {
-    id: 3,
-    title: 'Phòng trọ giá rẻ cho sinh viên',
-    landlord_id: 'Lê Hoàng Nam',
-    phone: '0987654321',
-    address: 'Phường 7, Tuy Hòa',
-    price: 1500000,
-    area: 18,
-    maxPeople: 2,
-    status: 'available',
-    approvalStatus: 'pending',
-    description: 'Phù hợp cho sinh viên, khu vực an ninh.',
-    submittedAt: '2026-11-26',
-    rejectionReason: '',
-  },
-  {
-    id: 4,
-    title: 'Căn phòng rộng rãi, thoáng mát',
-    landlord_id: 'Phạm Thị Lan',
-    phone: '0934567890',
-    address: 'Đường Trần Phú, Tuy Hòa',
-    price: 2800000,
-    area: 28,
-    maxPeople: 2,
-    status: 'available',
-    approvalStatus: 'rejected',
-    description: 'Phòng có cửa sổ lớn, khu vực yên tĩnh.',
-    submittedAt: '2026-11-20',
-    rejectionReason: 'Thông tin địa chỉ phòng chưa đầy đủ.',
-  },
-  {
-    id: 5,
-    title: 'Phòng trọ có gác và ban công',
-    landlord_id: 'Nguyễn Quốc Bảo',
-    phone: '0945678901',
-    address: 'Phường 9, Tuy Hòa',
-    price: 2200000,
-    area: 22,
-    maxPeople: 2,
-    status: 'available',
-    approvalStatus: 'approved',
-    description: 'Có gác lửng và ban công riêng.',
-    submittedAt: '2026-11-18',
-    rejectionReason: '',
-  },
-  {
-    id: 6,
-    title: 'Phòng trọ mới xây sạch đẹp',
-    landlord_id: 'Võ Thị Mai',
-    phone: '0967890123',
-    address: 'Đường Hùng Vương, Tuy Hòa',
-    price: 3500000,
-    area: 35,
-    maxPeople: 3,
-    status: 'available',
-    approvalStatus: 'pending',
-    description: 'Phòng mới xây, thiết kế hiện đại.',
-    submittedAt: '2026-11-27',
-    rejectionReason: '',
-  },
-]
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import useApiCollection from '../../hooks/useApiCollection'
+import { getApiError, patchRecord } from '../../lib/api'
 
 // Định dạng tiền Việt Nam
 const formatPrice = (price) =>
@@ -131,13 +40,24 @@ const statusConfig = {
 }
 
 function RoomApprovals() {
-  const [listings, setListings] = useState(initialListings)
+  const { items, error, setError, reload } = useApiCollection('/admin/rooms')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
 
   const [selectedListing, setSelectedListing] = useState(null)
   const [rejectingListing, setRejectingListing] = useState(null)
   const [rejectionReason, setRejectionReason] = useState('')
+
+  const listings = items.map((room) => ({
+    ...room,
+    landlordName: room.landlord?.name || `Chủ trọ #${room.landlord_id}`,
+    phone: room.landlord?.phone || '',
+    landlordPhone: room.landlord?.phone || '',
+    maxPeople: room.max_people,
+    approvalStatus: room.approval_status,
+    submittedAt: room.created_at?.slice(0, 10) || '',
+    rejectionReason: room.rejection_reason || '',
+  }))
 
   // Lọc danh sách tin đăng
   const filteredListings = useMemo(() => {
@@ -146,7 +66,7 @@ function RoomApprovals() {
 
       const matchesSearch =
         listing.title.toLowerCase().includes(keyword) ||
-        listing.landlord_id.toLowerCase().includes(keyword) ||
+        listing.landlordName.toLowerCase().includes(keyword) ||
         listing.address.toLowerCase().includes(keyword)
 
       const matchesStatus =
@@ -173,30 +93,24 @@ function RoomApprovals() {
   ).length
 
   // Phê duyệt tin đăng
-  const approveListing = (listing) => {
+  const approveListing = async (listing) => {
     const confirmed = window.confirm(
       `Bạn có chắc chắn muốn phê duyệt tin "${listing.title}" không?`
     )
 
     if (!confirmed) return
 
-    setListings((currentListings) =>
-      currentListings.map((item) =>
-        item.id === listing.id
-          ? {
-              ...item,
-              approvalStatus: 'approved',
-              rejectionReason: '',
-            }
-          : item
+    try {
+      await patchRecord(`/admin/rooms/${listing.id}/approve`)
+      await reload()
+      setSelectedListing((current) =>
+        current?.id === listing.id
+          ? { ...current, approvalStatus: 'approved', rejectionReason: '' }
+          : current,
       )
-    )
-
-    setSelectedListing((current) =>
-      current?.id === listing.id
-        ? { ...current, approvalStatus: 'approved', rejectionReason: '' }
-        : current
-    )
+    } catch (error) {
+      setError(getApiError(error))
+    }
   }
 
   // Mở cửa sổ nhập lý do từ chối
@@ -206,37 +120,36 @@ function RoomApprovals() {
   }
 
   // Xác nhận từ chối tin đăng
-  const handleReject = (e) => {
+  const handleReject = async (e) => {
     e.preventDefault()
 
     if (!rejectionReason.trim()) return
 
-    const rejectedData = {
-      approvalStatus: 'rejected',
-      rejectionReason: rejectionReason.trim(),
-    }
-
-    setListings((currentListings) =>
-      currentListings.map((item) =>
-        item.id === rejectingListing.id
-          ? { ...item, ...rejectedData }
-          : item
+    try {
+      const rejectedData = {
+        approvalStatus: 'rejected',
+        rejectionReason: rejectionReason.trim(),
+      }
+      await patchRecord(`/admin/rooms/${rejectingListing.id}/reject`, {
+        rejection_reason: rejectionReason.trim(),
+      })
+      await reload()
+      setSelectedListing((current) =>
+        current?.id === rejectingListing.id
+          ? { ...current, ...rejectedData }
+          : current,
       )
-    )
-
-    setSelectedListing((current) =>
-      current?.id === rejectingListing.id
-        ? { ...current, ...rejectedData }
-        : current
-    )
-
-    setRejectingListing(null)
-    setRejectionReason('')
+      setRejectingListing(null)
+      setRejectionReason('')
+    } catch (error) {
+      setError(getApiError(error))
+    }
   }
 
   return (
     <AdminLayout>
       <div className="space-y-6">
+        <ApiErrorBanner error={error} />
         {/* Tiêu đề */}
         <div>
           <h1 className="text-2xl font-semibold text-[#1F1F1D]">
@@ -365,7 +278,7 @@ function RoomApprovals() {
                     </td>
 
                     <td className="px-5 py-4 text-sm text-[#4E4A44]">
-                      {listing.landlord_id}
+                      {listing.landlordName}
                     </td>
 
                     <td className="px-5 py-4 text-sm font-semibold text-[#C86D51]">
@@ -461,7 +374,7 @@ function RoomApprovals() {
               />
               <DetailItem
                 label="Chủ trọ"
-                value={selectedListing.landlord_id}
+                value={selectedListing.landlordName}
               />
               <DetailItem
                 label="Số điện thoại"

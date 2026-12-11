@@ -22,64 +22,9 @@ import {
   XCircle,
   Eye,
 } from 'lucide-react'
-
-// Danh sách tiện ích ban đầu được sử dụng làm dữ liệu mẫu trên giao diện
-const initialAmenities = [
-  {
-    id: 1,
-    name: 'Wi-Fi',
-    description: 'Có kết nối Internet không dây trong phòng.',
-    status: 'active',
-  },
-  {
-    id: 2,
-    name: 'Máy lạnh',
-    description: 'Phòng được trang bị máy điều hòa nhiệt độ.',
-    status: 'active',
-  },
-  {
-    id: 3,
-    name: 'Chỗ để xe',
-    description: 'Có khu vực gửi xe dành cho người thuê.',
-    status: 'active',
-  },
-  {
-    id: 4,
-    name: 'Tủ lạnh',
-    description: 'Phòng được trang bị tủ lạnh.',
-    status: 'active',
-  },
-  {
-    id: 5,
-    name: 'Máy giặt',
-    description: 'Có máy giặt sử dụng riêng hoặc chung.',
-    status: 'active',
-  },
-  {
-    id: 6,
-    name: 'Nhà bếp',
-    description: 'Có khu vực nấu ăn trong phòng.',
-    status: 'inactive',
-  },
-  {
-    id: 7,
-    name: 'Tivi',
-    description: 'Phòng được trang bị tivi.',
-    status: 'active',
-  },
-  {
-    id: 8,
-    name: 'Nhà vệ sinh riêng',
-    description: 'Phòng có nhà vệ sinh khép kín.',
-    status: 'active',
-  },
-  {
-    id: 9,
-    name: 'Camera an ninh',
-    description: 'Có hệ thống camera giám sát khu vực chung.',
-    status: 'active',
-  },
-]
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import useApiCollection from '../../hooks/useApiCollection'
+import { createRecord, deleteRecord, getApiError, updateRecord } from '../../lib/api'
 
 // Danh sách icon tương ứng với các tiện ích
 const amenityIcons = [
@@ -155,8 +100,7 @@ function Modal({ title, onClose, children }) {
 
 // Component chính của trang quản lý tiện ích
 function AmenitiesPage() {
-  // State lưu danh sách tiện ích
-  const [amenities, setAmenities] = useState(initialAmenities)
+  const { items: amenities, error, setError, reload } = useApiCollection('/admin/amenities')
 
   // State lưu từ khóa tìm kiếm
   const [searchTerm, setSearchTerm] = useState('')
@@ -242,7 +186,7 @@ function AmenitiesPage() {
   }
 
   // Xử lý khi người dùng submit form thêm hoặc chỉnh sửa
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     // Ngăn form reload lại trang
     event.preventDefault()
 
@@ -271,41 +215,29 @@ function AmenitiesPage() {
       return
     }
 
-    // Nếu đang chỉnh sửa tiện ích
-    if (editingAmenity) {
-      // Cập nhật lại tiện ích trong danh sách
-      setAmenities((current) =>
-        current.map((item) =>
-          item.id === editingAmenity.id
-            ? { ...item, name, description, status: formData.status }
-            : item,
-        ),
-      )
-
-      // Thông báo cập nhật thành công
-      alert('Cập nhật tiện ích thành công.')
-    } else {
-      // Tạo một tiện ích mới
-      const newAmenity = {
-        id: Date.now(),
+    try {
+      const payload = {
         name,
         description,
         status: formData.status,
       }
 
-      // Thêm tiện ích mới vào đầu danh sách
-      setAmenities((current) => [newAmenity, ...current])
+      if (editingAmenity) {
+        await updateRecord(`/admin/amenities/${editingAmenity.id}`, payload)
+      } else {
+        await createRecord('/admin/amenities', payload)
+      }
 
-      // Thông báo thêm thành công
-      alert('Thêm tiện ích thành công.')
+      setShowForm(false)
+      setEditingAmenity(null)
+      await reload()
+    } catch (error) {
+      setError(getApiError(error))
     }
-
-    // Đóng form sau khi xử lý
-    setShowForm(false)
   }
 
   // Xử lý xóa một tiện ích
-  function deleteAmenity(amenity) {
+  async function deleteAmenity(amenity) {
     // Hiển thị hộp thoại xác nhận trước khi xóa
     const confirmed = window.confirm(
       `Bạn có chắc chắn muốn xóa tiện ích "${amenity.name}" không?`,
@@ -314,10 +246,12 @@ function AmenitiesPage() {
     // Nếu người dùng không xác nhận thì dừng xử lý
     if (!confirmed) return
 
-    // Xóa tiện ích khỏi danh sách
-    setAmenities((current) =>
-      current.filter((item) => item.id !== amenity.id),
-    )
+    try {
+      await deleteRecord(`/admin/amenities/${amenity.id}`)
+      await reload()
+    } catch (error) {
+      setError(getApiError(error))
+    }
 
     // Nếu tiện ích đang được xem chi tiết thì đóng popup chi tiết
     if (selectedAmenity?.id === amenity.id) {
@@ -326,23 +260,26 @@ function AmenitiesPage() {
   }
 
   // Chuyển đổi trạng thái của tiện ích
-  function toggleStatus(amenity) {
+  async function toggleStatus(amenity) {
     // Nếu đang active thì chuyển sang inactive và ngược lại
     const nextStatus =
       amenity.status === 'active' ? 'inactive' : 'active'
 
-    // Cập nhật trạng thái tiện ích
-    setAmenities((current) =>
-      current.map((item) =>
-        item.id === amenity.id
-          ? { ...item, status: nextStatus }
-          : item,
-      ),
-    )
+    try {
+      await updateRecord(`/admin/amenities/${amenity.id}`, {
+        name: amenity.name,
+        description: amenity.description,
+        status: nextStatus,
+      })
+      await reload()
+    } catch (error) {
+      setError(getApiError(error))
+    }
   }
 
   return (
     <div className="space-y-6">
+      <ApiErrorBanner error={error} />
       {/* Tiêu đề trang */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>

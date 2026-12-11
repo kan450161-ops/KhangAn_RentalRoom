@@ -1,34 +1,8 @@
 
 import { MapPin, MoreHorizontal } from 'lucide-react'
+import heroImage from '../../assets/hero.png'
 
-const rooms = [
-  {
-    name: 'Phòng trọ cao cấp Quận 7',
-    address: 'Tân Phong, Quận 7, TP.HCM',
-    price: '4.500.000đ/tháng',
-    area: '28 m²',
-    status: 'Chờ duyệt',
-    image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400',
-  },
-  {
-    name: 'Phòng trọ tiện nghi Bình Thạnh',
-    address: 'Phường 25, Bình Thạnh, TP.HCM',
-    price: '3.800.000đ/tháng',
-    area: '24 m²',
-    status: 'Đã duyệt',
-    image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=400',
-  },
-  {
-    name: 'Căn hộ mini Thủ Đức',
-    address: 'Linh Trung, TP. Thủ Đức, TP.HCM',
-    price: '5.000.000đ/tháng',
-    area: '32 m²',
-    status: 'Chờ duyệt',
-    image: 'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=400',
-  },
-]
-
-function RecentRooms() {
+function RecentRooms({ rooms }) {
   return (
     <section className="rounded-2xl border border-[#E6E1D6] bg-white">
       <div className="flex items-center justify-between border-b border-[#E6E1D6] px-5 py-4">
@@ -48,16 +22,16 @@ function RecentRooms() {
 
       <div className="divide-y divide-[#F0ECE5]">
         {rooms.map((room) => (
-          <div key={room.name} className="flex items-center gap-4 p-5">
+          <div key={room.id} className="flex items-center gap-4 p-5">
             <img
-              src={room.image}
-              alt={room.name}
+              src={room.images?.find((image) => image.is_thumbnail)?.image_url || room.images?.[0]?.image_url || heroImage}
+              alt={room.title}
               className="h-16 w-20 shrink-0 rounded-xl object-cover"
             />
 
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-[#1F1F1D]">
-                {room.name}
+                {room.title}
               </p>
 
               <p className="mt-1 flex items-center gap-1 text-xs text-[#8A8379]">
@@ -66,16 +40,16 @@ function RecentRooms() {
               </p>
 
               <p className="mt-1 text-xs text-[#6E6A63]">
-                {room.area} · {room.price}
+                {room.area} m² · {new Intl.NumberFormat('vi-VN').format(room.price)}đ/tháng
               </p>
             </div>
 
             <span className={`shrink-0 rounded-full px-3 py-1 text-[11px] ${
-              room.status === 'Chờ duyệt'
+              room.approval_status === 'pending'
                 ? 'bg-[#F7F0DF] text-[#A77D36]'
                 : 'bg-[#EAF0E8] text-[#71896E]'
             }`}>
-              {room.status}
+              {room.approval_status === 'pending' ? 'Chờ duyệt' : room.approval_status === 'approved' ? 'Đã duyệt' : 'Từ chối'}
             </span>
           </div>
         ))}

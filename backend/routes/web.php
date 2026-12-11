@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Api\Admin\AdminSessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -64,4 +65,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
     Route::put('/settings/profile', [SettingController::class, 'updateProfile'])->name('settings.update-profile');
     Route::put('/settings/password', [SettingController::class, 'updatePassword'])->name('settings.update-password');
+});
+
+Route::prefix('auth/admin')->group(function () {
+    Route::post('/login', [AdminSessionController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/logout', [AdminSessionController::class, 'logout'])
+        ->middleware(['auth:sanctum', 'admin']);
 });

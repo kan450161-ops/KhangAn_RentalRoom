@@ -1,4 +1,5 @@
 
+import { useEffect, useState } from 'react'
 import {
   Users,
   House,
@@ -12,14 +13,27 @@ import AdminLayout from '../../components/layout/AdminLayout'
 import StatCard from '../../components/dashboard/StatCard'
 import RecentUsers from '../../components/dashboard/RecentUsers'
 import RecentRooms from '../../components/dashboard/RecentRooms'
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import { getApiError, getCollection } from '../../lib/api'
 
 function Dashboard() {
+  const [dashboard, setDashboard] = useState(null)
+  const [apiError, setApiError] = useState('')
+
+  useEffect(() => {
+    getCollection('/admin/dashboard')
+      .then(setDashboard)
+      .catch((error) => setApiError(getApiError(error)))
+  }, [])
+
+  const counts = dashboard?.counts || {}
+
   return (
     <AdminLayout
       title="Tổng quan"
-      subtitle="Chào mừng bạn quay trở lại với KhangAn RentalRoom."
     >
       <div className="space-y-7">
+        <ApiErrorBanner error={apiError} />
 
         {/* Welcome */}
         <section>
@@ -35,32 +49,32 @@ function Dashboard() {
         <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             title="Tổng người dùng"
-            value="1.250"
-            change="12"
+            value={counts.users ?? 0}
+            change={null}
             icon={Users}
             color="terracotta"
           />
 
           <StatCard
             title="Tổng phòng trọ"
-            value="320"
-            change="8"
+            value={counts.rooms ?? 0}
+            change={null}
             icon={House}
             color="sage"
           />
 
           <StatCard
             title="Lịch hẹn mới"
-            value="48"
-            change="15"
+            value={counts.new_appointments ?? 0}
+            change={null}
             icon={CalendarDays}
             color="amber"
           />
 
           <StatCard
             title="Yêu cầu thuê"
-            value="26"
-            change="5"
+            value={counts.new_rental_requests ?? 0}
+            change={null}
             icon={ClipboardList}
             color="charcoal"
           />
@@ -85,11 +99,9 @@ function Dashboard() {
             <div className="mt-8 flex h-40 items-center justify-center rounded-xl bg-[#FAF8F5]">
               <div className="text-center">
                 <Activity className="mx-auto mb-2 text-[#C86D51]" size={30} />
-                <p className="text-sm text-[#6E6A63]">
-                  Khu vực biểu đồ hoạt động
-                </p>
+                <p className="text-sm text-[#6E6A63]">Dữ liệu hoạt động hiện tại</p>
                 <p className="mt-1 text-xs text-[#A49D93]">
-                  Sẽ tích hợp dữ liệu thống kê ở bước tiếp theo
+                  {counts.users ?? 0} người dùng · {counts.rooms ?? 0} phòng trọ
                 </p>
               </div>
             </div>
@@ -102,9 +114,9 @@ function Dashboard() {
 
             <div className="mt-6 space-y-5">
               {[
-                { label: 'Đã duyệt', value: '220', percent: '69%', color: '#7A8B7A' },
-                { label: 'Chờ duyệt', value: '65', percent: '20%', color: '#C69A54' },
-                { label: 'Bị từ chối', value: '35', percent: '11%', color: '#C86D51' },
+                { label: 'Đã duyệt', value: counts.approved_approvals ?? 0, percent: counts.rooms ? `${Math.round((counts.approved_approvals / counts.rooms) * 100)}%` : '0%', color: '#7A8B7A' },
+                { label: 'Chờ duyệt', value: counts.pending_approvals ?? 0, percent: counts.rooms ? `${Math.round((counts.pending_approvals / counts.rooms) * 100)}%` : '0%', color: '#C69A54' },
+                { label: 'Bị từ chối', value: counts.rejected_approvals ?? 0, percent: counts.rooms ? `${Math.round((counts.rejected_approvals / counts.rooms) * 100)}%` : '0%', color: '#C86D51' },
               ].map((item) => (
                 <div key={item.label}>
                   <div className="mb-2 flex justify-between text-sm">
@@ -131,8 +143,8 @@ function Dashboard() {
 
         {/* Recent data */}
         <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-          <RecentRooms />
-          <RecentUsers />
+          <RecentRooms rooms={dashboard?.recent_rooms || []} />
+          <RecentUsers users={dashboard?.recent_users || []} />
         </section>
 
       </div>

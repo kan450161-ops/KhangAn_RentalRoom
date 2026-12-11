@@ -34,19 +34,21 @@ function StatCard({
         </div>
       </div>
 
-      <div className="mt-5 flex items-center gap-2">
-        <span className={`flex items-center gap-1 text-xs font-semibold ${isPositive ? 'text-[#71896E]' : 'text-[#C86D51]'}`}>
-          {isPositive
-            ? <ArrowUpRight size={15} />
-            : <ArrowDownRight size={15} />
-          }
-          {Math.abs(Number(change))}%
-        </span>
+      {change !== null && change !== undefined && (
+        <div className="mt-5 flex items-center gap-2">
+          <span className={`flex items-center gap-1 text-xs font-semibold ${isPositive ? 'text-[#71896E]' : 'text-[#C86D51]'}`}>
+            {isPositive
+              ? <ArrowUpRight size={15} />
+              : <ArrowDownRight size={15} />
+            }
+            {Math.abs(Number(change))}%
+          </span>
 
-        <span className="text-xs text-[#999187]">
-          {description}
-        </span>
-      </div>
+          <span className="text-xs text-[#999187]">
+            {description}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

@@ -16,6 +16,7 @@ class RentalRequest extends Model
         'desired_move_in_date',
         'message',
         'status',
+        'admin_note',
     ];
 
     protected $casts = [

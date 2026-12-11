@@ -46,9 +46,13 @@ class DepositController extends Controller
 
         $validated = $request->validate([
             'status' => 'required|in:pending,confirmed,cancelled,refunded',
+            'admin_note' => 'nullable|string|max:2000',
         ]);
 
-        $updateData = ['status' => $validated['status']];
+        $updateData = [
+            'status' => $validated['status'],
+            'admin_note' => $validated['admin_note'] ?? null,
+        ];
         if ($validated['status'] === 'confirmed') {
             $updateData['confirmed_at'] = now();
             // Optional: update room status to held

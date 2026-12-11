@@ -8,7 +8,7 @@ function AdminLayout({ children, title, subtitle }) {
       <Sidebar />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header title={title || 'Tổng quan'} subtitle={subtitle} />
+        <Header title={title} subtitle={subtitle} />
 
         <main className="flex-1 overflow-y-auto p-8">
           {children}

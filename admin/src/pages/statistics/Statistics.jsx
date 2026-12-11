@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
     Users,
     House,
@@ -16,54 +16,8 @@ import {
     //   Star,
     //   ChartNoAxesCombined,
 } from 'lucide-react'
-
-// Dữ liệu thống kê người dùng mẫu
-const userStats = [
-    { label: 'Người thuê', value: 85, color: '#C86D51' },
-    { label: 'Chủ trọ', value: 32, color: '#7A8B7A' },
-    { label: 'Quản trị viên', value: 3, color: '#8A735B' },
-]
-
-// Dữ liệu thống kê phòng trọ mẫu
-const roomStats = [
-    { label: 'Đang trống', value: 42, color: '#7A8B7A' },
-    { label: 'Đang giữ', value: 8, color: '#D5A45B' },
-    { label: 'Đã thuê', value: 25, color: '#C86D51' },
-    { label: 'Đang ẩn', value: 6, color: '#9A958B' },
-]
-
-// Dữ liệu lịch xem phòng mẫu
-const appointmentStats = [
-    { label: 'Chờ xác nhận', value: 12, color: '#D5A45B' },
-    { label: 'Đã xác nhận', value: 28, color: '#7A8B7A' },
-    { label: 'Đã hoàn thành', value: 35, color: '#C86D51' },
-    { label: 'Đã từ chối / hủy', value: 9, color: '#B96A62' },
-]
-
-// Dữ liệu yêu cầu thuê mẫu
-const rentalStats = [
-    { label: 'Chờ xử lý', value: 10, color: '#D5A45B' },
-    { label: 'Đã chấp nhận', value: 24, color: '#7A8B7A' },
-    { label: 'Đã từ chối', value: 5, color: '#B96A62' },
-    { label: 'Đã hoàn thành', value: 18, color: '#C86D51' },
-]
-
-// Dữ liệu đặt cọc mẫu theo tháng
-const monthlyDepositStats = [
-    { month: 'Tháng 01', amount: 12000000 },
-    { month: 'Tháng 02', amount: 15000000 },
-    { month: 'Tháng 03', amount: 18000000 },
-    { month: 'Tháng 04', amount: 14000000 },
-    { month: 'Tháng 05', amount: 22000000 },
-    { month: 'Tháng 06', amount: 25000000 },
-    { month: 'Tháng 07', amount: 19000000 },
-    { month: 'Tháng 08', amount: 28000000 },
-    { month: 'Tháng 09', amount: 24000000 },
-    { month: 'Tháng 10', amount: 30000000 },
-    { month: 'Tháng 11', amount: 35000000 },
-    { month: 'Tháng 12', amount: 32000000 },
-]
-
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import { getApiError, getCollection } from '../../lib/api'
 function formatCurrency(value) {
     return new Intl.NumberFormat('vi-VN', {
         style: 'currency',
@@ -211,12 +165,25 @@ function MonthlyChart({ data }) {
 
 function StatisticsPage() {
     const [period, setPeriod] = useState('12')
+    const [statistics, setStatistics] = useState(null)
+    const [apiError, setApiError] = useState('')
 
-    // Lấy dữ liệu theo khoảng thời gian đang chọn
+    useEffect(() => {
+        getCollection('/admin/statistics')
+            .then(setStatistics)
+            .catch((error) => setApiError(getApiError(error)))
+    }, [])
+
+    const counts = statistics?.counts || {}
+    const userStats = statistics?.user_stats || []
+    const roomStats = statistics?.room_stats || []
+    const appointmentStats = statistics?.appointment_stats || []
+    const rentalStats = statistics?.rental_stats || []
+
     const chartData = useMemo(() => {
         const count = Number(period)
-        return monthlyDepositStats.slice(-count)
-    }, [period])
+        return (statistics?.monthly_deposits || []).slice(-count)
+    }, [period, statistics])
 
     const totalDepositAmount = useMemo(
         () => chartData.reduce((sum, item) => sum + item.amount, 0),
@@ -225,6 +192,7 @@ function StatisticsPage() {
 
     return (
         <div className="space-y-6">
+            <ApiErrorBanner error={apiError} />
             {/* Tiêu đề */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -255,15 +223,15 @@ function StatisticsPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard
                     title="Tổng người dùng"
-                    value="120"
-                    description="85 người thuê · 32 chủ trọ · 3 admin"
+                    value={counts.users ?? 0}
+                    description="Dữ liệu tài khoản hiện có"
                     icon={Users}
                     color="bg-[#F5F2EB] text-[#8A735B]"
                 />
 
                 <StatCard
                     title="Tổng phòng trọ"
-                    value="81"
+                    value={counts.rooms ?? 0}
                     description="Phòng trọ trên hệ thống"
                     icon={House}
                     color="bg-green-50 text-green-700"
@@ -271,7 +239,7 @@ function StatisticsPage() {
 
                 <StatCard
                     title="Lịch xem phòng"
-                    value="84"
+                    value={counts.appointments ?? 0}
                     description="Tổng lịch xem đã ghi nhận"
                     icon={CalendarDays}
                     color="bg-amber-50 text-amber-700"
@@ -279,7 +247,7 @@ function StatisticsPage() {
 
                 <StatCard
                     title="Yêu cầu thuê"
-                    value="57"
+                    value={counts.rental_requests ?? 0}
                     description="Tổng yêu cầu thuê đã ghi nhận"
                     icon={FileText}
                     color="bg-[#FAF0EC] text-[#C86D51]"
@@ -290,7 +258,7 @@ function StatisticsPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <StatCard
                     title="Khoản đặt cọc đã xác nhận"
-                    value="32"
+                    value={counts.confirmed_deposits ?? 0}
                     description="Các khoản cọc được ghi nhận thành công"
                     icon={CheckCircle2}
                     color="bg-green-50 text-green-700"
@@ -299,7 +267,7 @@ function StatisticsPage() {
                 <StatCard
                     title="Tổng tiền đặt cọc"
                     value={formatCurrency(totalDepositAmount)}
-                    description={`Tổng tiền mô phỏng trong ${period} tháng được chọn`}
+                    description={`Tổng tiền đã xác nhận trong ${period} tháng được chọn`}
                     icon={Wallet}
                     color="bg-[#FAF0EC] text-[#C86D51]"
                 />
@@ -350,7 +318,7 @@ function StatisticsPage() {
             {/* Tổng kết */}
             <SectionCard
                 title="Tổng kết hoạt động"
-                description="Một số chỉ số tổng hợp từ dữ liệu minh họa."
+                description="Một số chỉ số tổng hợp từ dữ liệu hệ thống."
             >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="rounded-lg bg-[#FAF8F5] p-4">
@@ -360,7 +328,7 @@ function StatisticsPage() {
                         </div>
 
                         <p className="mt-2 text-xl font-semibold text-[#1F1F1D]">
-                            42 phòng
+                            {roomStats.find((item) => item.label === 'Đang trống')?.value ?? 0} phòng
                         </p>
                     </div>
 
@@ -371,7 +339,7 @@ function StatisticsPage() {
                         </div>
 
                         <p className="mt-2 text-xl font-semibold text-[#1F1F1D]">
-                            12 lịch
+                            {appointmentStats.find((item) => item.label === 'Chờ xác nhận')?.value ?? 0} lịch
                         </p>
                     </div>
 
@@ -382,7 +350,7 @@ function StatisticsPage() {
                         </div>
 
                         <p className="mt-2 text-xl font-semibold text-[#1F1F1D]">
-                            24 yêu cầu
+                            {rentalStats.find((item) => item.label === 'Đã chấp nhận')?.value ?? 0} yêu cầu
                         </p>
                     </div>
                 </div>

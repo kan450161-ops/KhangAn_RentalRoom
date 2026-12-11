@@ -16,82 +16,9 @@ import {
   X,
 } from 'lucide-react'
 import AdminLayout from '../../components/layout/AdminLayout'
-
-// Dữ liệu phòng trọ mẫu
-const initialRooms = [
-  {
-    id: 1,
-    title: 'Phòng trọ cao cấp gần Đại học',
-    landlord_id: 'Nguyễn Văn Minh',
-    address: 'Đường Nguyễn Huệ, Tuy Hòa',
-    price: 2500000,
-    area: 25,
-    maxPeople: 2,
-    status: 'available',
-    approvalStatus: 'approved',
-    description: 'Phòng sạch sẽ, thoáng mát, gần trường học và chợ.',
-  },
-  {
-    id: 2,
-    title: 'Phòng trọ đầy đủ nội thất',
-    landlord_id: 'Trần Thị Hồng',
-    address: 'Đường Lê Duẩn, Tuy Hòa',
-    price: 3200000,
-    area: 30,
-    maxPeople: 3,
-    status: 'rented',
-    approvalStatus: 'approved',
-    description: 'Có giường, tủ, máy lạnh và nhà vệ sinh riêng.',
-  },
-  {
-    id: 3,
-    title: 'Phòng trọ giá rẻ cho sinh viên',
-    landlord_id: 'Lê Hoàng Nam',
-    address: 'Phường 7, Tuy Hòa',
-    price: 1500000,
-    area: 18,
-    maxPeople: 2,
-    status: 'available',
-    approvalStatus: 'pending',
-    description: 'Phù hợp cho sinh viên, khu vực an ninh.',
-  },
-  {
-    id: 4,
-    title: 'Căn phòng rộng rãi, thoáng mát',
-    landlord_id: 'Phạm Thị Lan',
-    address: 'Đường Trần Phú, Tuy Hòa',
-    price: 2800000,
-    area: 28,
-    maxPeople: 2,
-    status: 'held',
-    approvalStatus: 'approved',
-    description: 'Phòng có cửa sổ lớn, khu vực yên tĩnh.',
-  },
-  {
-    id: 5,
-    title: 'Phòng trọ có gác và ban công',
-    landlord_id: 'Nguyễn Quốc Bảo',
-    address: 'Phường 9, Tuy Hòa',
-    price: 2200000,
-    area: 22,
-    maxPeople: 2,
-    status: 'hidden',
-    approvalStatus: 'rejected',
-    description: 'Có gác lửng và ban công riêng.',
-  },
-  {
-    id: 6,
-    title: 'Phòng trọ mới xây sạch đẹp',
-    landlord_id: 'Võ Thị Mai',
-    address: 'Đường Hùng Vương, Tuy Hòa',
-    price: 3500000,
-    area: 35,
-    maxPeople: 3,
-    status: 'available',
-    approvalStatus: 'pending',
-    description: 'Phòng mới xây, thiết kế hiện đại.',
-  },
-]
+import ApiErrorBanner from '../../components/ApiErrorBanner'
+import useApiCollection from '../../hooks/useApiCollection'
+import { createRecord, deleteRecord, getApiError, updateRecord } from '../../lib/api'
 
 const emptyForm = {
   title: '',
@@ -143,7 +70,8 @@ const approvalStatus = {
 }
 
 function Rooms() {
-  const [rooms, setRooms] = useState(initialRooms)
+  const { items, error, setError, reload } = useApiCollection('/admin/rooms')
+  const { items: users, error: usersError } = useApiCollection('/admin/users')
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [approvalFilter, setApprovalFilter] = useState('all')
@@ -153,6 +81,13 @@ function Rooms() {
   const [showForm, setShowForm] = useState(false)
   const [editingRoom, setEditingRoom] = useState(null)
   const [formData, setFormData] = useState(emptyForm)
+  const landlords = users.filter((user) => user.role === 'landlord')
+  const rooms = items.map((room) => ({
+    ...room,
+    landlordName: room.landlord?.name || `Chủ trọ #${room.landlord_id}`,
+    maxPeople: room.max_people,
+    approvalStatus: room.approval_status,
+  }))
 
   // Tìm kiếm và lọc phòng
   const filteredRooms = useMemo(() => {
@@ -161,7 +96,7 @@ function Rooms() {
 
       const matchesSearch =
         room.title.toLowerCase().includes(keyword) ||
-        room.landlord_id.toLowerCase().includes(keyword) ||
+        room.landlordName.toLowerCase().includes(keyword) ||
         room.address.toLowerCase().includes(keyword)
 
       const matchesStatus =
@@ -199,7 +134,7 @@ function Rooms() {
     setEditingRoom(room)
     setFormData({
       title: room.title,
-      landlord_id: room.landlord_id,
+      landlord_id: String(room.landlord_id),
       address: room.address,
       price: room.price,
       area: room.area,
@@ -222,49 +157,50 @@ function Rooms() {
   }
 
   // Lưu phòng mới hoặc cập nhật phòng
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     const roomData = {
-      ...formData,
+      landlord_id: Number(formData.landlord_id),
+      title: formData.title,
+      description: formData.description,
+      address: formData.address,
       price: Number(formData.price),
       area: Number(formData.area),
-      maxPeople: Number(formData.maxPeople),
+      max_people: Number(formData.maxPeople),
+      status: formData.status,
+      approval_status: formData.approvalStatus,
     }
 
-    if (editingRoom) {
-      setRooms((currentRooms) =>
-        currentRooms.map((room) =>
-          room.id === editingRoom.id
-            ? { ...room, ...roomData }
-            : room
-        )
-      )
-    } else {
-      const newRoom = {
-        id: Date.now(),
-        ...roomData,
+    try {
+      if (editingRoom) {
+        await updateRecord(`/admin/rooms/${editingRoom.id}`, roomData)
+      } else {
+        await createRecord('/admin/rooms', roomData)
       }
-
-      setRooms((currentRooms) => [newRoom, ...currentRooms])
+      await reload()
+      setShowForm(false)
+      setEditingRoom(null)
+      setFormData(emptyForm)
+    } catch (error) {
+      setError(getApiError(error))
     }
-
-    setShowForm(false)
-    setEditingRoom(null)
-    setFormData(emptyForm)
   }
 
   // Xóa phòng
-  const deleteRoom = (room) => {
+  const deleteRoom = async (room) => {
     const confirmDelete = window.confirm(
       `Bạn có chắc chắn muốn xóa phòng "${room.title}" không?`
     )
 
     if (!confirmDelete) return
 
-    setRooms((currentRooms) =>
-      currentRooms.filter((item) => item.id !== room.id)
-    )
+    try {
+      await deleteRecord(`/admin/rooms/${room.id}`)
+      await reload()
+    } catch (error) {
+      setError(getApiError(error))
+    }
 
     if (selectedRoom?.id === room.id) {
       setSelectedRoom(null)
@@ -274,6 +210,7 @@ function Rooms() {
   return (
     <AdminLayout>
       <div className="space-y-6">
+        <ApiErrorBanner error={error || usersError} />
         {/* Tiêu đề và nút thêm phòng */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -407,7 +344,7 @@ function Rooms() {
                     </td>
 
                     <td className="px-5 py-4 text-sm text-[#4E4A44]">
-                      {room.landlord_id}
+                      {room.landlordName}
                     </td>
 
                     <td className="px-5 py-4 text-sm font-semibold text-[#C86D51]">
@@ -503,7 +440,7 @@ function Rooms() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <DetailItem label="Mã phòng" value={`#${selectedRoom.id}`} />
-              <DetailItem label="Chủ trọ" value={selectedRoom.landlord_id} />
+              <DetailItem label="Chủ trọ" value={selectedRoom.landlordName} />
               <DetailItem label="Địa chỉ" value={selectedRoom.address} />
               <DetailItem
                 label="Giá thuê"
@@ -572,15 +509,21 @@ function Rooms() {
               />
             </FormField>
 
-            <FormField label="Tên chủ trọ">
-              <input
+            <FormField label="Chủ trọ">
+              <select
                 name="landlord_id"
                 value={formData.landlord_id}
                 onChange={handleFormChange}
                 required
-                placeholder="Nhập tên chủ trọ"
                 className="form-input"
-              />
+              >
+                <option value="">Chọn chủ trọ</option>
+                {landlords.map((landlord) => (
+                  <option key={landlord.id} value={landlord.id}>
+                    {landlord.name} (#{landlord.id})
+                  </option>
+                ))}
+              </select>
             </FormField>
 
             <FormField label="Địa chỉ">
