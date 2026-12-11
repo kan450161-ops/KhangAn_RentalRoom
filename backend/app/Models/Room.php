@@ -19,6 +19,8 @@ class Room extends Model
         'province',
         'district',
         'ward',
+        'latitude',
+        'longitude',
         'max_people',
         'status',
         'approval_status',
@@ -27,6 +29,8 @@ class Room extends Model
     protected $casts = [
         'price' => 'float',
         'area' => 'float',
+        'latitude' => 'float',
+        'longitude' => 'float',
         'max_people' => 'integer',
     ];
 
