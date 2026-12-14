@@ -43,3 +43,57 @@ window.toggleSidebar = function () {
     sidebar.classList.toggle('-translate-x-full');
     backdrop.classList.toggle('hidden');
 };
+
+
+
+// ========================================
+// ADMIN PROFILE DROPDOWN
+// ========================================
+
+document.addEventListener('DOMContentLoaded', function () {
+    const dropdown = document.getElementById('adminProfileDropdown');
+    const button = document.getElementById('adminProfileButton');
+    const menu = document.getElementById('adminProfileMenu');
+    const chevron = document.getElementById('adminProfileChevron');
+
+    if (!dropdown || !button || !menu) return;
+
+    function closeDropdown() {
+        menu.classList.add('hidden');
+        button.setAttribute('aria-expanded', 'false');
+        chevron?.classList.remove('rotate-180');
+    }
+
+    function toggleDropdown() {
+        const isOpen = !menu.classList.contains('hidden');
+
+        if (isOpen) {
+            closeDropdown();
+        } else {
+            menu.classList.remove('hidden');
+            button.setAttribute('aria-expanded', 'true');
+            chevron?.classList.add('rotate-180');
+        }
+    }
+
+    // Nhấn nút tài khoản để mở/đóng
+    button.addEventListener('click', function (event) {
+        event.stopPropagation();
+        toggleDropdown();
+    });
+
+    // Nhấn bên ngoài để đóng
+    document.addEventListener('click', function (event) {
+        if (!dropdown.contains(event.target)) {
+            closeDropdown();
+        }
+    });
+
+    // Nhấn ESC để đóng
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeDropdown();
+        }
+    });
+});
+
